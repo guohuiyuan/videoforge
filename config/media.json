@@ -1,0 +1,176 @@
+{
+  "source": "VideoForge unified media registry (consolidated from sprite2video, know2video, rec2video, addictive-storytelling)",
+  "fps": 30,
+  "tts": {
+    "provider": "latent-audio",
+    "endpoint": "https://audio.latent.moe/v1/audio/speech",
+    "envKey": "LATENT_AUDIO_KEY",
+    "keysFile": "keys.env",
+    "cliScript": "tools/latent_media.py",
+    "pipelineScript": "tools/tts_pipeline.py",
+    "voicesCache": "voices.json",
+    "concurrency": 3,
+    "voices": {
+      "dafeiyu": {
+        "slug": "voice-120",
+        "name": "大肥鱼",
+        "lang": "zh",
+        "sex": "Female",
+        "useCase": "高密度科普主力配音（与主角大肥鱼贴图配套）",
+        "note": "开头偶有静音，建议开启首尾去静音处理"
+      },
+      "evil_neuro": {
+        "slug": "evil-neuro-cn",
+        "name": "Evil_Neuro_CN",
+        "lang": "zh",
+        "sex": "Female",
+        "useCase": "横屏叙事/杂谈/吐槽风格（备选）"
+      }
+    },
+    "emotionTags": [
+      "[笑]",
+      "[轻笑]",
+      "[咯咯笑]",
+      "[叹气]",
+      "[惊呼]",
+      "[吸气]",
+      "[呼气]",
+      "[耳语]",
+      "[停顿]",
+      "[清嗓]",
+      "[冷笑]"
+    ],
+    "postProcess": {
+      "leadingSilenceDetect": "silencedetect=noise=-45dB:d=0.10",
+      "leadingTrimThresholdSec": 0.14,
+      "leadingKeepSec": 0.04,
+      "ffmpegAudioFilter": "areverse,silenceremove=start_periods=1:start_duration=0.06:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5:LRA=11",
+      "codec": "libmp3lame",
+      "bitrate": "192k",
+      "targetLufs": -16,
+      "truePeakDb": -1.5,
+      "lra": 11,
+      "beatPadSec": 0.24,
+      "minBeatFrames": 45,
+      "voVolume": 1.0
+    }
+  },
+  "bgm": {
+    "default": "lofi_editorial",
+    "presets": {
+      "lofi_editorial": {
+        "file": "public/audio/bgm/lofi-editorial.mp3",
+        "durationSec": 240.12,
+        "bitrateKbps": 320,
+        "style": "舒缓 Lo-Fi 叙事铺底（适合高密度知识科普、长文讲解、横屏解说）",
+        "loop": true,
+        "volume": 0.11,
+        "fadeInFrames": 45,
+        "fadeOutFrames": 75
+      },
+      "upbeat_anime": {
+        "file": "public/audio/bgm/upbeat-anime.mp3",
+        "title": "楽しいねぇ♪",
+        "artist": "百石元",
+        "durationSec": 95.65,
+        "bitrateKbps": 128,
+        "style": "轻快明朗二次元纯音乐（适合快节奏竖屏科普）",
+        "loop": true,
+        "volume": 0.11,
+        "fadeInFrames": 36,
+        "fadeOutFrames": 60
+      }
+    }
+  },
+  "image": {
+    "provider": "latent-image",
+    "endpoint": "https://latent.moe/api/generate",
+    "envKey": "LATENT_IMAGE_KEY",
+    "keysFile": "keys.env",
+    "cliScript": "tools/latent_media.py",
+    "concurrency": 1,
+    "defaults": {
+      "resolution": "landscape",
+      "steps": 10,
+      "sampler": "euler",
+      "scheduler": "sgm_uniform"
+    },
+    "resolutions": {
+      "square": "1024x1024",
+      "portrait": "920x1536",
+      "landscape": "1536x920"
+    },
+    "stepsRange": [8, 12],
+    "samplers": ["euler", "res_multistep", "er_sde"],
+    "schedulers": ["sgm_uniform", "beta", "beta57", "linear_quadratic"],
+    "negativeBase": {
+      "general": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, text, watermark, signature, logo, blurry, jpeg artifacts",
+      "spriteSingle": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, text, watermark, signature, logo, blurry, jpeg artifacts, complex background, scenery, gradient background, border, frame, shadow on background, multiple girls, 2girls",
+      "spriteGrid": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, text, watermark, signature, logo, blurry, jpeg artifacts, complex background, scenery, overlapping panels, speech bubble, comic border lines"
+    },
+    "onDemandIllustrationPolicy": {
+      "enabled": true,
+      "rule": "当知识点需要画面示例、场景演示、对比图或主题专属道具时，按需用 latent.py image 现场生成所需素材；需要主角入画时直接拼接 character.generationPrompt.dna 保持画风和人设一致。",
+      "stylePrefix": "cute moe anime illustration, soft cel shading, clean dark lineart"
+    }
+  },
+  "character": {
+    "protagonist": "dafeiyu-chibi",
+    "name": "蓝色大肥鱼 (萌版 v5)",
+    "voiceSlug": "voice-120",
+    "dir": "assets/characters/dafeiyu-chibi",
+    "manifest": "assets/characters/dafeiyu-chibi/manifest.json",
+    "dnaSpec": "assets/characters/dafeiyu-chibi/reference/dna_spec.json",
+    "contactSheet": "assets/characters/dafeiyu-chibi/contact-sheet.png",
+    "poseSlotsPromptTemplate": "config/pose_slots.json",
+    "spriteCount": 24,
+    "generationPrompt": {
+      "dna": "chibi, 1girl, cute moe anime illustration, soft cel shading, clean dark lineart, thin curved blue ahoge standing up above top of head, muted periwinkle blue wavy long hair, soft slate-indigo blue hair with light sky blue lower inner tips, parted wispy bangs with center lock between eyes, wide curved opaque white ruffled lace maid headdress hugging head, low droopy horizontal whale flipper ear fins sticking straight out to sides at eye level with dark blue top and white underside, small sky blue ribbon bow on side of headdress, large gentle glossy indigo-to-sky blue eyes, soft pink cheek blush, deep navy Victorian maid dress, white ruffled lace collar and straps, opaque white lace apron, navy bow tie with round pale blue gem at collar, upper body",
+      "baseSeed": 20261136,
+      "resolution": "square",
+      "steps": 10,
+      "sampler": "euler",
+      "scheduler": "sgm_uniform",
+      "negativeSingle": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, text, watermark, signature, logo, blurry, jpeg artifacts, complex background, scenery, gradient background, border, frame, shadow on background, multiple girls, 2girls, cat ears, fox ears, wolf ears, dog ears, pointy animal ears on top of head, ears above head, blunt straight bangs, neon blue hair, cyan hair, black hair, closed loop hair",
+      "negativeGrid": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, text, watermark, signature, logo, blurry, jpeg artifacts, complex background, scenery, overlapping panels, speech bubble, comic border lines, cat ears, fox ears, wolf ears, dog ears, pointy animal ears on top of head, ears above head, blunt straight bangs, neon blue hair, cyan hair, black hair, closed loop hair"
+    },
+    "appearancePolicy": {
+      "mode": "selective",
+      "description": "高知识密度优先：不强求每帧/每幕都出角色贴图，画面重心始终留给原理图、时间轴、对比卡片与真实案例。",
+      "recommendedRatio": "30%~50% 的分镜出现角色",
+      "showOn": [
+        "开场 Hook / 引入问题",
+        "核心反转、避坑警示、吐槽或金句节点",
+        "章节切换缓冲 / 结尾总结 CTA"
+      ],
+      "hideOn": [
+        "高密度信息图、架构图、流程图、多列对比表",
+        "软件界面/时间轴/波形图/画面细节演示",
+        "公式、参数拆解或需要全屏专注阅读的镜头"
+      ],
+      "defaultPlacement": "corner"
+    },
+    "coverPolicy": {
+      "useProtagonistSprite": "optional",
+      "recommendedSprites": [
+        "happy_point",
+        "idea_bulb",
+        "shocked_fist",
+        "smug_wink",
+        "starry_amazed",
+        "warning_sign"
+      ],
+      "specs": {
+        "bilibili_16x9": "1920x1080",
+        "bilibili_4x3": "1440x1080",
+        "short_video_3x4": "1080x1440"
+      },
+      "note": "封面有需要时可用大肥鱼贴图增强吸睛度，也可按选题改用纯信息图/场景图，不强制；正片同样按高知识密度按需出镜。"
+    },
+    "extensibility": {
+      "extensible": true,
+      "rule": "动作和道具可随时按选题扩展，生成时锁定 generationPrompt.dna、baseSeed(20261136) 及 negativeSingle/negativeGrid，仅替换动作/表情/道具描述即可保持大肥鱼主体一致。",
+      "outputDir": "assets/characters/dafeiyu-chibi/sprites/"
+    }
+  }
+}

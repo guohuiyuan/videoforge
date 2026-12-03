@@ -1,0 +1,56 @@
+---
+name: videoforge
+description: "VideoForge 视频工坊总控导演 Skill：统一调度 5 个共享原子能力（配音口型、BGM/防撞车音效、2D/3D角色、OneTake/Three.js动效、多比例封面与合规交付）与 5 类成熟视频配方（竖屏大肥鱼信息图、横屏卡普迪姆方格纸、无边框 OneTake 知识科普、FFmpeg 录屏反剪介绍片、3D 像素口型同步叙事），支持按一句话需求直接套配方或自由混搭任意积木。"
+display_name: "VideoForge · 可组装 AI 视频总控导演"
+version: 1.0.0
+license: AGPL-3.0
+tags: [videoforge, remotion, threejs, ffmpeg, video-router, skills, composable]
+---
+
+# VideoForge · 可组装视频总控路由
+
+不再为每类视频重复造轮子：所有**底座能力（`cap-*`）**只维护一份，所有**视频配方（`recipe-*`）**只描述版式、节奏与编排，二者可以任意自由组装。
+
+---
+
+## 一、5 类标准配方快速路由表
+
+| # | 配方 Skill | 适用场景 | 默认画幅 | 舞台 & 动效 | 默认角色 & 配音 | 进度条 & 字幕 |
+|---|---|---|---|---|---|---|
+| 1 | `recipe-sprite-vertical` | GitHub 工具安利 / 快节奏竖屏信息图 | `1080×1920` | `DynamicBackground` + `MotionWidgets` | 2D Q版贴图（24槽位） + `voice-120` | `TopProgressBar` + `BilingualSubtitle` |
+| 2 | `recipe-sprite-horizontal` | 长文解读 / 实测吐槽 / 复古杂谈 | `1920×1080` | `DynamicBackground(paper)` + 截图/图表 | 2D 贴纸立绘（QQ秀情绪路由） + `evil-neuro-cn` | `BottomChapterBar` + 黑底单行字幕 |
+| 3 | `recipe-know-explainer` | 高知识密度科普 / 方法论 / 术语教学 | `1920×1080` | `OneTakeGround(dusk/paper)` + 连续运镜 + 真实光标 | 2D 全身立绘按需 30–50% 出镜 + `voice-120` | `RunnerChapterBar`（底部奔跑小人） + `CinemaSubtitle` |
+| 4 | `recipe-rec-screencast` | 软件/仓库录屏 → 介绍片（FFmpeg 直出/精剪） | `1920×1080` | 联系表体检 + 旁白反剪 + 点击推镜 | 纯实录画面 + `voice-120`（首句=标题原句） | 外挂 SRT + 烧录 ASS + HTML 封面 |
+| 5 | `recipe-voxel-3d` | 沉浸叙事 / 心理学 / 爆款深度拆解 | `1080×1920` | 4s 原声冷开局 + `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` | **Three.js 3D 像素大肥鱼演播室（30fps 口型同步）** + `voice-120` | `TopPixelRunnerBar`（顶部安全区下方） + `CleanSubtitle` |
+
+---
+
+## 二、自由混搭（Lego 组装示例）
+
+用户说任何组合需求，直接跨配方取对应积木即可，无需新建仓库：
+- *“用 `know-explainer` 的无边框美学，但主角换成 3D 像素大肥鱼口型同步”*
+  → `OneTakeGround` + `VoxelDaFeiYuStudio`（自动适配 16:9！）+ `tools/tts_pipeline.py --stitch --lip-sync` + `RunnerChapterBar`
+- *“先用 `rec-screencast` 把录屏反剪对齐，再放进 `FloatingVideo3D` 做竖屏深度拆解”*
+  → `tools/screencast/screencut.py` 产出净区精剪片段 → `FloatingVideo3D` 零裁切嵌入 9:16 舞台
+- *“用 `sprite-vertical` 做工具安利，但 BGM 自动从 `go-music-dl` 拉轻快曲子”*
+  → `tools/bgm.py` + `DynamicBackground` + `CharacterSprite` + `SfxTrack`
+
+---
+
+## 三、标准 5 步执行铁律（所有配方通用）
+
+1. **配音定帧（禁止估时长）**：先跑 `cap-voice-lipsync`（`tools/tts_pipeline.py`），以 `-16 LUFS` 后的真实 `ffprobe` 时长反推每幕帧数；3D 角色加 `--stitch --lip-sync`。
+2. **音乐与防撞车音效**：跑 `cap-bgm-sfx`，保证 `public/sfx/` 10 音效就绪，Remotion 中统一用 `SfxTrack`（10 帧防撞车 + 连播降音）与 `OptionalAudio`。
+3. **角色按需装配**：按 `cap-characters` 选择 2D 半身贴图、2D 全身立绘或 Three.js 3D 像素角色。
+4. **视觉抽帧验收**：渲染成片前必先 `npx remotion still` 抽 4–6 帧与多比例封面，肉眼检查零遮挡、零裁脸、零文字溢出。
+5. **一版合规 + Faststart 交付**：渲染后跑 `tools/compliance_check.py` 与 `tools/faststart_pack.py`，所有产物统一落盘在 `out/<CompId>/`（视频 + 多比例封面 + `publish.md`）。
+
+---
+
+## 四、如何添加第 6、7、8 类新视频 Skill
+
+只需新建 `.agents/skills/recipe-<你的新类型>/SKILL.md`，声明：
+1. 选用的画幅与风格特征；
+2. 复用的底座能力（引用 `cap-voice-lipsync` / `cap-bgm-sfx` / `cap-characters` / `cap-publish-compliance`）；
+3. 选用的 `src/core` 积木组件（如有全新视觉组件，沉淀回 `src/core/` 供未来共享）；
+4. 在本表新增一行注册即可。

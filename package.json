@@ -1,0 +1,26 @@
+{
+  "name": "videoforge",
+  "version": "1.0.0",
+  "license": "AGPL-3.0-only",
+  "description": "Composable AI programmatic video studio & modular Agent Skills forge (Remotion + Three.js + FFmpeg + Latent Media + Multi-Platform Compliance)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "sfx:gen": "python tools/generate_sfx.py -o public/sfx",
+    "doctor": "python tools/latent_media.py doctor --no-probe"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^8.17.10",
+    "@remotion/three": "4.0.240",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.240",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.240",
+    "@types/react": "^18.3.12",
+    "@types/three": "^0.169.0",
+    "typescript": "^5.6.3"
+  }
+}

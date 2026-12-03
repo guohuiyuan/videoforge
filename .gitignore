@@ -1,0 +1,23 @@
+# Dependencies & build caches
+node_modules/
+build-bundle/
+.remotion/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets & local keys (NEVER commit)
+keys.env
+.env
+.env.*
+voices.json
+
+# Generated video outputs & scratch workspaces
+out/
+work/
+asset/
+assets/raw/

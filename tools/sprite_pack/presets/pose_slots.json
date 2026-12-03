@@ -1,0 +1,283 @@
+{
+  "version": "2.0",
+  "default_canvas": 1024,
+  "group_bundles": {
+    "core": ["grid_core", "grid_react", "grid_action"],
+    "extended": ["grid_explain", "grid_emotion", "grid_props"],
+    "all": ["grid_core", "grid_react", "grid_action", "grid_explain", "grid_emotion", "grid_props"]
+  },
+  "grid_groups": {
+    "grid_core": {
+      "label": "核心高频 4 表情（招呼/疑问/破防/思考）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left happy closed eyes smiling waving hand, top right curious wide eyes tilting head, bottom left shocked angry wide white eyes clenched fists blushing sweatdrop, bottom right thinking furrowed brow hand on chin",
+      "quadrants": ["wave_happy", "curious", "shocked_fist", "thinking"]
+    },
+    "grid_react": {
+      "label": "吐槽与情绪 4 表情（拒绝/扶额叹气/叉腰无语/自信得意）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left waving both hands refusing rejecting nervous smile, top right sighing facepalm hand on forehead closed eyes tired, bottom left hands on hips unimpressed deadpan stare, bottom right smug confident wink grin sparkles",
+      "quadrants": ["reject_wave", "sigh_facepalm", "deadpan_hips", "smug_wink"]
+    },
+    "grid_action": {
+      "label": "讲解与收尾 4 表情（拿放大镜/敲电脑/举星星求三连/敬礼道别）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left holding magnifying glass detective curious, top right typing on small laptop focused glasses, bottom left holding glowing golden star excited cheerful, bottom right saluting cheerful bright smile",
+      "quadrants": ["detective_glass", "typing_laptop", "celebrate_star", "salute_bye"]
+    },
+    "grid_explain": {
+      "label": "教学与强调 4 表情（指向上方重点/灵光一闪灯泡/举警示牌提醒/元气竖大拇指）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left cheerful bright smile pointing index finger straight up teaching highlight, top right excited eureka open mouth sparkling eyes small glowing yellow lightbulb icon floating beside head, bottom left serious stern expression holding up small yellow triangle exclamation warning sign with both hands, bottom right energetic wink bright smile giving big thumbs up gesture",
+      "quadrants": ["happy_point", "idea_bulb", "warning_sign", "thumbs_up"]
+    },
+    "grid_emotion": {
+      "label": "强情绪反差 4 表情（怒火吐槽/冷汗慌张/星星眼种草/躺平托管）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left angry furrowed brow shouting clenched fists small red anime anger vein, top right flustered panicked wavy mouth wiping sweatdrop from forehead nervous, bottom left amazed starry-eyed big golden star pupils hands clasped on cheeks excited awe, bottom right cozy relaxed sleepy closed eyes hugging small blue pillow peaceful smile",
+      "quadrants": ["angry_fist", "sweat_panic", "starry_amazed", "sleepy_chill"]
+    },
+    "grid_props": {
+      "label": "工具与科技道具 4 表情（拿扳手调优/举蓝盾守护/抱火箭提速/举喇叭安利）",
+      "grid_prompt": "character expression sheet, 2x2 grid, 4 distinct panels on white background, same character in every panel, simple background, solid white background, four different expressions: top left focused confident smile holding small silver wrench and tiny gear mechanic tuning, top right brave determined expression holding glowing translucent cyan shield emblem protecting, bottom left thrilled laughing holding cute small red and white toy rocket launching upward, bottom right enthusiastic open mouth shouting into small red and white megaphone cheering",
+      "quadrants": ["wrench_tune", "shield_guard", "rocket_boost", "megaphone_cta"]
+    }
+  },
+  "slots": {
+    "wave_happy": {
+      "label": "开心招手",
+      "prompt_tail": "happy, closed eyes smile, open mouth, waving hand, cheerful, sparkles",
+      "emotions": ["happy", "greeting", "warm", "friendly"],
+      "triggers": ["大家好", "欢迎", "今天", "聊聊", "介绍", "开源", "好消息", "真香", "可爱", "下期见"],
+      "audio_tags": ["[笑]", "[轻笑]", "[咯咯笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "pop",
+      "framing": "bust"
+    },
+    "curious": {
+      "label": "好奇疑问",
+      "prompt_tail": "curious, wide sparkling eyes, slight head tilt, small open mouth, question mark vibe",
+      "emotions": ["curious", "question", "neutral"],
+      "triggers": ["什么", "怎么", "为什么", "难道", "是不是", "好奇", "猜猜", "原理", "到底"],
+      "audio_tags": ["[吸气]", "[停顿]"],
+      "default_motion": "float_idle",
+      "default_sfx": "pop",
+      "framing": "bust"
+    },
+    "shocked_fist": {
+      "label": "震惊破防",
+      "prompt_tail": "shocked, wide white eyes, blushing, shouting, clenched fists, comic sweatdrop",
+      "emotions": ["shocked", "panic", "embarrassed", "dramatic"],
+      "triggers": ["离谱", "破防", "崩不住", "竟然", "居然", "万万没想到", "逆天", "吓人", "炸裂", "直接"],
+      "audio_tags": ["[惊呼]", "[喊叫]", "[惨叫]"],
+      "default_motion": "shake_angry",
+      "default_sfx": "thud",
+      "framing": "bust"
+    },
+    "thinking": {
+      "label": "托下巴思考",
+      "prompt_tail": "thinking, hand on chin, slight frown, focused eyes, thoughtful, small thought puff",
+      "emotions": ["thinking", "analyze", "serious"],
+      "triggers": ["思考", "分析", "逻辑", "架构", "核心", "关键", "对比", "区别", "其实", "本质"],
+      "audio_tags": ["[闷哼]", "[清嗓]"],
+      "default_motion": "nod",
+      "default_sfx": "tick",
+      "framing": "bust"
+    },
+    "reject_wave": {
+      "label": "摆手拒绝",
+      "prompt_tail": "waving both hands in front, refusing, rejecting, nervous smile, polite decline",
+      "emotions": ["reject", "caution", "no"],
+      "triggers": ["不需要", "不建议", "不用", "不是", "千万别", "没用", "不删", "拒绝", "算了"],
+      "audio_tags": ["[呼气]"],
+      "default_motion": "shake_angry",
+      "default_sfx": "whoosh",
+      "framing": "bust"
+    },
+    "sigh_facepalm": {
+      "label": "扶额叹气",
+      "prompt_tail": "sighing, facepalm, hand on forehead, closed eyes, exasperated, tired",
+      "emotions": ["sigh", "tired", "helpless"],
+      "triggers": ["叹气", "无奈", "没办法", "折腾", "头疼", "麻烦", "可惜", "痛点", "老毛病"],
+      "audio_tags": ["[叹气]", "[呼气]"],
+      "default_motion": "nod",
+      "default_sfx": "thud",
+      "framing": "bust"
+    },
+    "deadpan_hips": {
+      "label": "叉腰无语",
+      "prompt_tail": "hands on hips, unimpressed, deadpan half-closed eyes, flat mouth, skeptical",
+      "emotions": ["deadpan", "skeptical", "calm"],
+      "triggers": ["理性", "冷静", "说实话", "别吹", "黑话", "饭圈", "平淡", "差不多", "克制"],
+      "audio_tags": ["[冷笑]", "[咂嘴]"],
+      "default_motion": "float_idle",
+      "default_sfx": "tick",
+      "framing": "bust"
+    },
+    "smug_wink": {
+      "label": "得意眨眼",
+      "prompt_tail": "smug, confident wink, playful grin, peace sign, sparkling eyes",
+      "emotions": ["proud", "smug", "clever"],
+      "triggers": ["轻松", "搞定", "秒杀", "丝滑", "一下就", "人话", "神器", "厉害", "实测"],
+      "audio_tags": ["[轻笑]", "[咯咯笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "sparkle",
+      "framing": "bust"
+    },
+    "detective_glass": {
+      "label": "放大镜查案",
+      "prompt_tail": "holding magnifying glass up to eye, curious detective expression, inspecting closely",
+      "emotions": ["inspect", "evidence", "check"],
+      "triggers": ["检测", "破绽", "指纹", "实测", "数据", "源码", "细节", "报告", "揪出", "审查"],
+      "audio_tags": ["[吸气]"],
+      "default_motion": "pop_in",
+      "default_sfx": "ding",
+      "framing": "bust"
+    },
+    "typing_laptop": {
+      "label": "敲代码演示",
+      "prompt_tail": "typing on small silver laptop, focused smile, round glasses, coding vibe",
+      "emotions": ["coding", "install", "demo"],
+      "triggers": ["命令", "安装", "代码", "终端", "npx", "git", "脚本", "运行", "skill", "Rust", "Go"],
+      "audio_tags": ["[轻笑]"],
+      "default_motion": "float_idle",
+      "default_sfx": "tick",
+      "framing": "bust"
+    },
+    "celebrate_star": {
+      "label": "举星求三连",
+      "prompt_tail": "holding a glowing golden star with both hands, sparkling eyes, excited happy smile",
+      "emotions": ["cta", "star", "celebrate"],
+      "triggers": ["star", "三连", "收藏", "支持", "开源项目", "颗星", "爆火"],
+      "audio_tags": ["[笑]", "[轻笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "sparkle",
+      "framing": "bust"
+    },
+    "salute_bye": {
+      "label": "敬礼收官",
+      "prompt_tail": "saluting with right hand, cheerful bright smile, confident friendly expression",
+      "emotions": ["outro", "salute", "respect"],
+      "triggers": ["总结", "收官", "最后一", "坚持", "探索", "拜拜", "再见", "完结"],
+      "audio_tags": ["[笑]"],
+      "default_motion": "pop_in",
+      "default_sfx": "sparkle",
+      "framing": "bust"
+    },
+    "happy_point": {
+      "label": "指点重点",
+      "prompt_tail": "happy, bright smile, open mouth, pointing index finger straight up, teaching highlight, sparkles",
+      "emotions": ["explain", "highlight", "teach"],
+      "triggers": ["重点", "第一个", "第二个", "第三个", "记住", "技巧", "秘诀", "核心是", "界面", "来看"],
+      "audio_tags": ["[轻笑]"],
+      "default_motion": "pop_in",
+      "default_sfx": "ding",
+      "framing": "bust"
+    },
+    "idea_bulb": {
+      "label": "灵光乍现",
+      "prompt_tail": "excited eureka expression, open mouth, bright sparkling eyes, small glowing yellow lightbulb floating beside head",
+      "emotions": ["eureka", "insight", "clever", "solution"],
+      "triggers": ["原来", "妙招", "解法", "灵感", "恍然大悟", "方法", "思路", "玩法", "黑科技", "发现"],
+      "audio_tags": ["[吸气]", "[轻笑]"],
+      "default_motion": "pop_in",
+      "default_sfx": "sparkle",
+      "framing": "bust"
+    },
+    "warning_sign": {
+      "label": "举牌警示",
+      "prompt_tail": "serious stern expression, holding up small yellow triangle exclamation warning sign with both hands",
+      "emotions": ["warning", "risk", "caution", "serious"],
+      "triggers": ["风险", "提示", "注意", "避坑", "警告", "小心", "谨慎", "千万别", "干崩", "误删", "漏洞"],
+      "audio_tags": ["[清嗓]", "[吸气]"],
+      "default_motion": "shake_angry",
+      "default_sfx": "stamp",
+      "framing": "bust"
+    },
+    "thumbs_up": {
+      "label": "点赞力荐",
+      "prompt_tail": "energetic wink, bright smile, giving big thumbs up gesture, cheerful",
+      "emotions": ["approve", "recommend", "like", "happy"],
+      "triggers": ["点赞", "推荐", "好用", "清爽", "干净", "好评", "闭眼入", "良心", "零广告", "免费"],
+      "audio_tags": ["[笑]", "[轻笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "pop",
+      "framing": "bust"
+    },
+    "angry_fist": {
+      "label": "怒火吐槽",
+      "prompt_tail": "angry, furrowed brow, shouting, clenched fists, small red anime anger vein, fierce expression",
+      "emotions": ["angry", "rant", "frustrated"],
+      "triggers": ["全家桶", "弹窗", "广告", "流氓", "生气", "吐槽", "坑", "太差", "难用", "反常识", "毒瘤"],
+      "audio_tags": ["[喊叫]", "[哼鼻子]", "[啧嘴]"],
+      "default_motion": "shake_angry",
+      "default_sfx": "stamp",
+      "framing": "bust"
+    },
+    "sweat_panic": {
+      "label": "冷汗慌张",
+      "prompt_tail": "flustered panicked wavy mouth, wiping comic sweatdrop from forehead, nervous wide eyes",
+      "emotions": ["panic", "nervous", "urgent"],
+      "triggers": ["爆红", "告急", "爆满", "卡顿", "翻车", "断电", "崩溃", "急", "慌", "来不及"],
+      "audio_tags": ["[喘息]", "[惊呼]"],
+      "default_motion": "shake_angry",
+      "default_sfx": "thud",
+      "framing": "bust"
+    },
+    "starry_amazed": {
+      "label": "星星眼种草",
+      "prompt_tail": "amazed starry-eyed, big golden star pupils, hands clasped on cheeks, excited awe",
+      "emotions": ["amazed", "excited", "wow"],
+      "triggers": ["最香", "太香", "免费", "白嫖", "便携", "只有", "仅", "宝藏", "神仙", "惊艳"],
+      "audio_tags": ["[惊呼]", "[咯咯笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "sparkle",
+      "framing": "bust"
+    },
+    "sleepy_chill": {
+      "label": "躺平托管",
+      "prompt_tail": "cozy relaxed sleepy closed eyes, hugging small blue pillow, peaceful gentle smile",
+      "emotions": ["chill", "auto", "idle", "relaxed"],
+      "triggers": ["自动", "定时", "后台", "托盘", "躺平", "省心", "安静", "托管", "不用管", "解放双手"],
+      "audio_tags": ["[打哈欠]", "[呼气]"],
+      "default_motion": "float_idle",
+      "default_sfx": "chime",
+      "framing": "bust"
+    },
+    "wrench_tune": {
+      "label": "扳手调优",
+      "prompt_tail": "focused confident smile, holding small silver wrench and tiny gear, mechanic tuning",
+      "emotions": ["tools", "settings", "tune", "system"],
+      "triggers": ["高级", "调优", "工具箱", "虚拟内存", "设置", "配置", "迁移", "搬家", "选项", "重构", "修复"],
+      "audio_tags": ["[清嗓]"],
+      "default_motion": "nod",
+      "default_sfx": "tick",
+      "framing": "bust"
+    },
+    "shield_guard": {
+      "label": "举盾守护",
+      "prompt_tail": "brave determined expression, holding glowing translucent cyan shield emblem, protecting",
+      "emotions": ["security", "safe", "guard", "backup"],
+      "triggers": ["守护", "安全", "签名", "无损", "回退", "撤销", "恢复", "备份", "保护", "不丢数据"],
+      "audio_tags": ["[闷哼]"],
+      "default_motion": "pop_in",
+      "default_sfx": "ding",
+      "framing": "bust"
+    },
+    "rocket_boost": {
+      "label": "火箭提速",
+      "prompt_tail": "thrilled laughing, holding cute small red and white toy rocket launching upward, energetic",
+      "emotions": ["fast", "boost", "performance", "speed"],
+      "triggers": ["提速", "多线程", "并发", "起飞", "秒开", "极速", "回血", "性能", "流畅", "加速", "翻倍"],
+      "audio_tags": ["[笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "whoosh",
+      "framing": "bust"
+    },
+    "megaphone_cta": {
+      "label": "喇叭安利",
+      "prompt_tail": "enthusiastic open mouth, shouting into small red and white megaphone, cheering",
+      "emotions": ["announce", "shout", "hook", "promote"],
+      "triggers": ["狠活", "安利", "重磅", "上线", "发布", "赶紧", "强烈推荐", "冲", "别错过"],
+      "audio_tags": ["[喊叫]", "[笑]"],
+      "default_motion": "bounce_happy",
+      "default_sfx": "mallet",
+      "framing": "bust"
+    }
+  }
+}
