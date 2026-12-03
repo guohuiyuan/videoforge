@@ -76,3 +76,7 @@ export {
   type ContrastVoxelCoverProps,
   type CoverRatio,
 } from "./covers/ContrastVoxelCover";
+export {
+  GitHubShowcaseCover,
+  type GitHubShowcaseCoverProps,
+} from "./covers/GitHubShowcaseCover";

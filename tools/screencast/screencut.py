@@ -363,12 +363,19 @@ def cmd_zooms(a) -> None:
             ref = (base / ref).resolve()
     info = ffprobe(ref)
     crop = plan.get("crop", "")
-    if not crop:
-        die("plan 里缺 crop —— 换算锚点必须知道裁切区，否则坐标全错")
     cw, ch, cx, cy = parse_crop(crop, info)
 
-    fr = proj["video"]["frame"]
-    fw, fh = int(fr["w"]), int(fr["h"])
+    out_cfg = proj.get("output") or {}
+    W, H = int(out_cfg.get("w", 1920)), int(out_cfg.get("h", 1080))
+    vid = proj.get("video") or {}
+    fr = vid.get("frame") or {}
+    layout = str(vid.get("layout", fr.get("layout", "full"))).lower()
+    if layout == "full":
+        fw, fh = W, H
+    elif layout == "studio":
+        fw, fh = int(fr.get("w", 1760)), int(fr.get("h", 990))
+    else:
+        fw, fh = int(fr.get("w", 1560)), int(fr.get("h", 878))
     sx, sy = fw / cw, fh / ch
 
     starts = {int(s["i"]): float(s["start"]) for s in tl["segs"]}
@@ -393,7 +400,10 @@ def cmd_zooms(a) -> None:
         if not (0 <= fx <= fw and 0 <= fy <= fh):
             bad.append(f"seg{i} 锚点 ({s['x']},{s['y']}) 换算后 ({fx},{fy}) 落在画框外")
             continue
-        zooms.append({"at": at, "x": int(round(fx)), "y": int(round(fy)), "z": z})
+        entry = {"at": at, "x": int(round(fx)), "y": int(round(fy)), "z": z, "ring": bool(s.get("ring", True))}
+        if "hold" in s:
+            entry["hold"] = float(s["hold"])
+        zooms.append(entry)
 
     zooms.sort(key=lambda d: d["at"])
     proj["zooms"] = zooms

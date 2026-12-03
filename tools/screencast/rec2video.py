@@ -324,32 +324,33 @@ def cmd_new(a) -> None:
 
     crop = auto_crop(info)
     W, H = 1920, 1080
-    fw, fh = FRAME["w"], FRAME["h"]
+    layout = getattr(a, "layout", None) or "full"
+    fw, fh = (W, H) if layout == "full" else ((1760, 990) if layout == "studio" else (FRAME["w"], FRAME["h"]))
+    fx, fy = (0, 0) if layout == "full" else ((W - fw) // 2, (H - fh) // 2 if layout == "studio" else 56)
     proj = {
         "name": name,
         "title": a.title or "",
         "repo": a.repo or "",
         "mode": "short" if info["duration"] <= 150 else "long",
-        "video": {"src": str(src), "trim_head": 0, "crop": crop,
+        "video": {"src": str(src), "layout": layout, "trim_head": 0, "crop": crop,
                   "stretch_to_voice": True,
-                  "frame": {**FRAME, "x": (W - fw) // 2, "y": 56}},
-        "voice": {"provider": "latent", "voice": a.voice, "gap": 0.32, "gain_db": 6},
+                  "ramp_in": 0.38, "hold": 1.25, "ramp_out": 0.48,
+                  "frame": {"w": fw, "h": fh, "x": fx, "y": fy, "radius": 0 if layout == "full" else 18,
+                            "bg": ["0f172a", "1e293b"]}},
+        "voice": {"provider": "latent", "voice": a.voice, "gap": 0.24, "gain_db": 0, "loudnorm": True},
         "segments": [],
         "zooms": [],
         "cards": [],
         "caption": {"start": "", "end": "", "start_at": 0.3, "start_until": 4.4,
                     "end_at": 0},
-        "subtitle": {"font": "Microsoft YaHei", "size": 46, "margin_v": 46},
-        "bgm": {"src": "", "volume": 0.12, "duck": False},
-        "output": {"w": W, "h": H, "fps": 30, "crf": 19, "supersample": 2},
+        "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
+        "bgm": {"src": "", "volume": 0.11, "duck": True},
+        "output": {"w": W, "h": H, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
     }
     meta = gh_meta(a.repo) if a.repo else None
     if meta:
-        star = f"{meta['stars'] / 1000:.1f}k" if meta["stars"] >= 1000 else str(meta["stars"])
-        proj["caption"]["end"] = f"{meta['url']} ｜ ★ {star}"
-        proj["caption"]["start"] = f"{meta['repo']} ｜ {(meta['desc'] or '')[:34]}"
-        proj["cover"] = {"repo_url": a.repo}
-        say(f"[i] 仓库 {meta['url']}  ★{meta['stars']}  {meta['lang']}  {meta['license']}")
+        proj["cover"] = {"repo_url": a.repo, "template": "viral-github"}
+        say(f"[i] 仓库 {meta['url']}  ★{meta['stars']}  {meta['lang']}  {meta['license']}（全平台合规：网址不烧画面，仅用于封面/简介）")
 
     if a.script:
         proj["segments"] = parse_script(Path(a.script).expanduser())
@@ -594,6 +595,8 @@ def cmd_build(a) -> None:
     args = ["run", pj] + (["--force"] if a.force else [])
     if a.preview:
         args += ["--preview", str(a.preview)]
+    if getattr(a, "encoder", None):
+        args += ["--encoder", a.encoder]
     tool("render.py", *args)
     out = base / "out" / f"{proj.get('name') or pj.stem}.mp4"
     if out.is_file():
@@ -686,6 +689,8 @@ def main() -> None:
     n.add_argument("--repo", help="GitHub 仓库地址（填片尾标版 + 封面）")
     n.add_argument("--title", help="发布标题原文（口播第一段照抄它，一字不改；先定标题再写文案）")
     n.add_argument("--voice", default="voice-120", help="音色 slug，默认 voice-120（大肥鱼）")
+    n.add_argument("--layout", choices=["full", "studio", "classic"], default="full",
+                   help="画面布局：full=1920x1080满幅极清（默认，近示例）；studio=1760x990演播室圆角投影；classic=旧1560x878")
     n.add_argument("--script", help="文案 txt（一行一段），建工程时一起灌进去")
     n.add_argument("--force", action="store_true")
     n.set_defaults(func=cmd_new)
@@ -751,6 +756,8 @@ def main() -> None:
     d.add_argument("--bgm", choices=["auto", "off"], default="auto",
                    help="auto=工程里有 BGM 或配了音乐站就用；off=不要 BGM")
     d.add_argument("--bgm-file", help="用自己的曲子（复制进 assets/bgm.mp3）")
+    d.add_argument("--encoder", choices=["auto", "nvenc", "qsv", "cpu"], default="auto",
+                   help="编码器：auto 自动优选 GPU NVENC/QSV 极速导出，回退 libx264")
     d.add_argument("--no-local", action="store_true",
                    help="配乐时不要现场拉 music-dl（默认连不上就去 GitHub release 下）")
     d.set_defaults(func=cmd_build)

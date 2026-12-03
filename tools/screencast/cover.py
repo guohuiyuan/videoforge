@@ -30,8 +30,8 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-TPL_DIR = ROOT / "assets" / "templates"
+ROOT = Path(__file__).resolve().parent
+TPL_DIR = ROOT / "templates"
 
 # 尺寸预设：(宽, 高, 用途说明)
 SIZES = {

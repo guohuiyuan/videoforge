@@ -286,8 +286,9 @@ def stage_subs(pr: Project) -> Path:
     segs = plan["segs"]
     sc = pr.get("subtitle", default={}) or {}
     font = sc.get("font", "Microsoft YaHei")
-    size = sc.get("size", 46)
-    mv = sc.get("margin_v", 46)
+    size = sc.get("size", 52)
+    mv = sc.get("margin_v", 54)
+    wrap_limit = int(sc.get("wrap", 16))
 
     cap = pr.get("caption", default={}) or {}
     c_in = float(cap.get("start_at", 0.30))
@@ -303,7 +304,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00151515,&H64000000,-1,0,0,0,100,100,1,0,1,3.4,1.8,2,120,120,{mv},1
+Style: Sub,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00121212,&H64000000,-1,0,0,0,100,100,1,0,1,3.6,1.6,2,120,120,{mv},1
 Style: Bar,{font},{max(int(size * 0.82), 24)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,2,0,1,0,0,8,40,40,14,1
 
 [Events]
@@ -317,7 +318,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ass += "\n".join(caps) + ("\n" if caps else "")
     for s in segs:
         end = min(s["start"] + s["dur"] + 0.30, total)
-        ass += f"Dialogue: 0,{ass_time(s['start'])},{ass_time(end)},Sub,,0,0,0,,{wrap(s['sub'])}\n"
+        ass += f"Dialogue: 0,{ass_time(s['start'])},{ass_time(end)},Sub,,0,0,0,,{wrap(s['sub'], wrap_limit)}\n"
     pr.ass.write_text(ass, encoding="utf-8")
 
     srt = []
@@ -404,12 +405,112 @@ def make_sfx(path: Path, clicks: list[float], dur: float, gain: float = 0.55) ->
         f.writeframes(pcm)
 
 
-def stage_assets(pr: Project) -> dict:
-    fr = pr.get("video", "frame", default={}) or {}
-    vw, vh = int(fr.get("w", 1560)), int(fr.get("h", 878))
+def detect_encoder(preferred: str = "auto", crf: int = 17) -> tuple[str, list[str]]:
+    """探测本机可用 GPU 硬编（NVENC -> QSV -> libx264），兼顾极速导出与文字锐度。"""
+    pref = (preferred or "auto").lower()
+    order = (
+        ["h264_nvenc", "h264_qsv", "libx264"]
+        if pref == "auto"
+        else {"nvenc": ["h264_nvenc", "libx264"], "qsv": ["h264_qsv", "libx264"], "cpu": ["libx264"]}.get(pref, ["libx264"])
+    )
+    for enc in order:
+        if enc == "libx264":
+            return enc, ["-c:v", "libx264", "-preset", "fast", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+        p = subprocess.run(
+            [FFMPEG, "-hide_banner", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=640x360:d=0.1", "-c:v", enc, "-f", "null", "-"],
+            capture_output=True,
+        )
+        if p.returncode == 0:
+            if enc == "h264_nvenc":
+                return enc, [
+                    "-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq",
+                    "-rc", "vbr", "-cq", str(crf), "-b:v", "10M", "-maxrate", "16M", "-pix_fmt", "yuv420p",
+                ]
+            if enc == "h264_qsv":
+                return enc, ["-c:v", "h264_qsv", "-global_quality", str(crf), "-pix_fmt", "yuv420p"]
+    return "libx264", ["-c:v", "libx264", "-preset", "fast", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+
+
+def resolve_layout(pr: "Project", W: int, H: int) -> tuple[str, int, int, int, int, int]:
+    """解析录屏布局模式：full（1920x1080满幅直出）/ studio（1760x990预烘焙演播室）/ classic（1560x878）。"""
+    vid = pr.get("video", default={}) or {}
+    fr = vid.get("frame", {}) or {}
+    layout = str(vid.get("layout", fr.get("layout", "full"))).lower()
+    if layout == "full":
+        return "full", W, H, 0, 0, 0
+    if layout == "studio":
+        vw = int(fr.get("w", 1760))
+        vh = int(fr.get("h", 990))
+        mx = int(fr.get("x", (W - vw) // 2))
+        my = int(fr.get("y", (H - vh) // 2))
+        radius = int(fr.get("radius", 18))
+        return "studio", vw, vh, mx, my, radius
+    vw = int(fr.get("w", 1560))
+    vh = int(fr.get("h", 878))
+    mx = int(fr.get("x", (W - vw) // 2))
+    my = int(fr.get("y", 56))
     radius = int(fr.get("radius", 20))
-    mask = pr.work / "mask.png"
-    make_mask(mask, vw, vh, radius)
+    return "classic", vw, vh, mx, my, radius
+
+
+def make_studio_backdrop(path: Path, W: int, H: int, vw: int, vh: int, mx: int, my: int,
+                         mask: Path, bg0: str, bg1: str) -> None:
+    """一次性预烘焙 1 帧静态渐变背景 + 柔和投影 PNG，彻底消灭每帧 CPU gblur！"""
+    fc = (
+        f"gradients=s={W}x{H}:c0=0x{bg0}:c1=0x{bg1}:x0=0:y0=0:x1={W}:y1={H}:d=0.1:r=1,format=rgba[bg];"
+        f"[0:v]format=rgba,colorchannelmixer=rr=0:gg=0:bb=0:aa=0.58,pad={W}:{H}:{mx + 6}:{my + 16}:0x00000000,"
+        f"gblur=sigma=24[sh];"
+        f"[bg][sh]overlay=0:0,format=rgb24[out]"
+    )
+    sh([FFMPEG, "-hide_banner", "-y", "-i", str(mask), "-filter_complex", fc,
+        "-map", "[out]", "-frames:v", "1", str(path)])
+
+
+def make_focus_ring(path: Path, size: int = 128) -> None:
+    """生成透明底亮青色聚焦光圈 PNG（用于点击/操作推镜提示，操作更清晰）。"""
+    cx = cy = size / 2.0
+    r_outer = size * 0.44
+    r_inner = size * 0.34
+    r_dot = size * 0.10
+    rows = []
+    for y in range(size):
+        row = bytearray()
+        for x in range(size):
+            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            # Outer crisp ring + soft halo + center dot
+            ring_a = max(0.0, min(1.0, (r_outer - abs(d - (r_outer + r_inner) / 2) * 2.0) * 0.16))
+            if r_inner <= d <= r_outer:
+                ring_a = 0.92
+            elif d <= r_dot:
+                ring_a = 0.88
+            else:
+                halo = math.exp(-((d - r_outer) ** 2) / 90.0) * 0.42
+                ring_a = halo
+            a = int(max(0.0, min(1.0, ring_a)) * 255)
+            # Crisp electric sky-cyan (#38BDF8)
+            row += bytes((56, 189, 248, a))
+        rows.append(bytes(row))
+    write_png(path, size, size, rows)
+
+
+def stage_assets(pr: Project) -> dict:
+    out_cfg = pr.get("output", default={}) or {}
+    W, H = int(out_cfg.get("w", 1920)), int(out_cfg.get("h", 1080))
+    layout, vw, vh, mx, my, radius = resolve_layout(pr, W, H)
+    fr = pr.get("video", "frame", default={}) or {}
+    bg0 = (fr.get("bg") or ["0f172a", "1e293b"])[0]
+    bg1 = (fr.get("bg") or ["0f172a", "1e293b"])[1]
+
+    mask = None
+    backdrop = None
+    if layout != "full":
+        mask = pr.work / "mask.png"
+        make_mask(mask, vw, vh, radius)
+        backdrop = pr.work / "backdrop.png"
+        make_studio_backdrop(backdrop, W, H, vw, vh, mx, my, mask, bg0, bg1)
+
+    ring = pr.work / "focus_ring.png"
+    make_focus_ring(ring, 128)
 
     zooms = pr.d.get("zooms", []) or []
     sfx = None
@@ -417,12 +518,13 @@ def stage_assets(pr: Project) -> dict:
         sfx = pr.work / "sfx.wav"
         make_sfx(sfx, [float(z["at"]) for z in zooms], pr.total,
                  float(pr.get("sfx", "gain", default=0.55)))
-    print(f"[+] 遮罩 {vw}x{vh} r={radius}；点击音 {len(zooms)} 记")
-    return {"mask": mask, "sfx": sfx}
+    print(f"[+] 布局={layout} ({vw}x{vh}, r={radius})；聚焦光圈就绪；点击音 {len(zooms)} 记")
+    return {"mask": mask, "backdrop": backdrop, "ring": ring, "sfx": sfx}
 
 
 # ════════════════════════════════════════════════════════════ 4. 合成
-def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = None) -> Path:
+def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = None,
+                 encoder: str | None = None) -> Path:
     plan = pr.timeline
     if not plan:
         raise SystemExit("[!] 还没有 timeline.json，先跑 tts")
@@ -433,8 +535,10 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
     W = int(out_cfg.get("w", 1920))
     H = int(out_cfg.get("h", 1080))
     FPS = int(out_cfg.get("fps", 30))
-    CRF = int(out_cfg.get("crf", 19))
-    SAMP = int(out_cfg.get("supersample", 2))
+    CRF = int(out_cfg.get("crf", 17))
+    SAMP = float(out_cfg.get("supersample", 1.5))
+    SHARPEN = bool(out_cfg.get("sharpen", True))
+    enc_pref = encoder or str(out_cfg.get("encoder", "auto"))
 
     vid = pr.get("video", default={}) or {}
     src = pr.rel(vid["src"])
@@ -443,12 +547,7 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
     info = media_info(src)
     trim = float(vid.get("trim_head", 0))
     crop = vid.get("crop", "")
-    fr = vid.get("frame", {}) or {}
-    VW, VH = int(fr.get("w", 1560)), int(fr.get("h", 878))
-    MX = int(fr.get("x", (W - VW) // 2))
-    MY = int(fr.get("y", 56))
-    bg0 = (fr.get("bg") or ["0f1324", "2b3358"])[0]
-    bg1 = (fr.get("bg") or ["0f1324", "2b3358"])[1]
+    layout, VW, VH, MX, MY, _radius = resolve_layout(pr, W, H)
 
     # 画面拉伸对齐旁白：录屏有效长度 vs 旁白总长
     stretch = 1.0
@@ -457,15 +556,17 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
         stretch = full_total / eff
         if abs(stretch - 1) > 0.35:
             print(f"[!] 拉伸系数 {stretch:.3f} 偏离 1 太多（录屏 {eff:.1f}s vs 旁白 {total:.1f}s），"
-                  f"建议重录或改文案；仍按此系数渲染")
+                  f"建议用 plan + cut 精剪；仍按此系数渲染")
     tail = f"（预览只出前 {total:.1f}s）" if preview else ""
     print(f"[i] 源 {info['w']}x{info['h']} {info['duration']:.2f}s → 旁白 {full_total:.2f}s "
-          f"(stretch {stretch:.4f}){tail}")
+          f"(stretch {stretch:.4f}, layout={layout} {VW}x{VH}){tail}")
 
-    IW, IH = int(VW * SAMP), int(VH * SAMP)
-    ramp_in = float(vid.get("ramp_in", 0.42))
-    hold = float(vid.get("hold", 1.15))
-    ramp_out = float(vid.get("ramp_out", 0.55))
+    IW = int(round(VW * SAMP / 2) * 2)
+    IH = int(round(VH * SAMP / 2) * 2)
+    fr = vid.get("frame", {}) or {}
+    ramp_in = float(vid.get("ramp_in", fr.get("ramp_in", 0.38)))
+    hold = float(vid.get("hold", fr.get("hold", 1.25)))
+    ramp_out = float(vid.get("ramp_out", fr.get("ramp_out", 0.48)))
     zooms = pr.d.get("zooms", []) or []
     cards = pr.d.get("cards", []) or []
 
@@ -482,12 +583,20 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
         inputs.append(["-stream_loop", "-1", "-i", str(bgm_path)])
     bgm_idx = len(inputs) - 1 if bgm_path else None
 
-    mask = pr.work / "mask.png"
-    need_sfx = bool(zooms) and not (pr.work / "sfx.wav").is_file()
-    if not mask.is_file() or need_sfx:
-        stage_assets(pr)
-    inputs.append(["-loop", "1", "-framerate", str(FPS), "-i", str(mask)])
-    mask_idx = len(inputs) - 1
+    assets = stage_assets(pr)
+    mask_idx = None
+    bg_idx = None
+    if layout != "full":
+        inputs.append(["-loop", "1", "-framerate", str(FPS), "-i", str(assets["mask"])])
+        mask_idx = len(inputs) - 1
+        inputs.append(["-loop", "1", "-framerate", str(FPS), "-i", str(assets["backdrop"])])
+        bg_idx = len(inputs) - 1
+
+    ring_zooms = [z for z in zooms if z.get("ring", True)]
+    ring_idx = None
+    if ring_zooms and assets.get("ring"):
+        inputs.append(["-loop", "1", "-framerate", str(FPS), "-i", str(assets["ring"])])
+        ring_idx = len(inputs) - 1
 
     card_idx = []
     for c in cards:
@@ -495,59 +604,82 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
         inputs.append(["-loop", "1", "-framerate", str(FPS), "-i", str(p)])
         card_idx.append(len(inputs) - 1)
 
-    sfx = pr.work / "sfx.wav"
     sfx_idx = None
-    if zooms and sfx.is_file():
-        inputs.append(["-i", str(sfx)])
+    if zooms and assets.get("sfx") and Path(assets["sfx"]).is_file():
+        inputs.append(["-i", str(assets["sfx"])])
         sfx_idx = len(inputs) - 1
 
-    # ---- 推镜表达式（zoompan 内部用 on/FPS 当时间）
+    # ---- 推镜表达式（zoompan 内部用 on/FPS 当时间，支持单点自定义 hold/z）
     def T() -> str:
         return f"(on/{FPS})"
 
-    def pulse(t0: float, z: float) -> str:
-        t_out = t0 + ramp_in + hold
-        tin = f"(1-pow(1-clip(({T()}-{t0})/{ramp_in},0,1),3))"
-        tout = f"(1-pow(clip(({T()}-{t_out:.3f})/{ramp_out},0,1),3))"
+    def pulse(t0: float, z: float, z_hold: float) -> str:
+        t_out = t0 + ramp_in + z_hold
+        tin = f"(1-pow(1-clip(({T()}-{t0:.3f})/{ramp_in:.3f},0,1),3))"
+        tout = f"(1-pow(clip(({T()}-{t_out:.3f})/{ramp_out:.3f},0,1),3))"
         return f"(1+{z - 1:.3f}*{tin}*{tout})"
 
     def zoom_expr() -> str:
         e = "1"
         for z in zooms:
-            e = f"max({e},{pulse(float(z['at']), float(z.get('z', 1.35)))})"
+            e = f"max({e},{pulse(float(z['at']), float(z.get('z', 1.50)), float(z.get('hold', hold)))})"
         return e
 
     def anchor(axis: str) -> str:
         if not zooms:
             return str(IW // 2 if axis == "x" else IH // 2)
-        starts = [float(z["at"]) - ramp_in - 0.15 for z in zooms]
-        e = f"{float(zooms[0].get(axis, IW // 2 if axis == 'x' else IH // 2)) * SAMP:.0f}"
+        starts = [float(z["at"]) - ramp_in - 0.12 for z in zooms]
+        e = f"{float(zooms[0].get(axis, VW // 2 if axis == 'x' else VH // 2)) * SAMP:.0f}"
         for i in range(1, len(zooms)):
             e = f"if(gte({T()},{starts[i]:.2f}),{float(zooms[i].get(axis, 0)) * SAMP:.0f},{e})"
         return e
 
-    # ---- 滤镜图
+    # ---- 滤镜图（Lanczos 超采 + 可选轻量锐化，杜绝糊字）
     f = []
     pre = f"crop={crop}," if crop else ""
-    zchain = ""
+    sharp_str = ",unsharp=5:5:0.42:5:5:0.0" if SHARPEN else ""
     if zooms:
         zchain = (f",zoompan=z='{zoom_expr()}'"
                   f":x='clip({anchor('x')}-{IW // 2}/zoom,0,{IW}-{IW}/zoom)'"
                   f":y='clip({anchor('y')}-{IH // 2}/zoom,0,{IH}-{IH}/zoom)'"
-                  f":d=1:s={VW}x{VH}:fps={FPS}")
+                  f":d=1:s={VW}x{VH}:fps={FPS}{sharp_str}")
+        scale_in = f"scale={IW}:{IH}:flags=lanczos"
     else:
-        zchain = f",scale={VW}:{VH}"
-    f.append(f"[0:v]{pre}scale={IW}:{IH},fps={FPS},setpts=PTS*{stretch:.6f}"
-             f"{zchain},setpts=PTS-STARTPTS,format=rgba,split=2[v0][v1]")
-    f.append(f"[{mask_idx}:v]format=rgba,split=2[m1][m2]")
-    f.append("[v0][m1]alphamerge[vid]")
-    f.append("[v1][m2]alphamerge,colorchannelmixer=rr=0:gg=0:bb=0:aa=1,gblur=sigma=26[shadow]")
-    f.append(f"gradients=s={W}x{H}:c0=0x{bg0}:c1=0x{bg1}:x0=0:y0=0:x1={W}:y1={H}:"
-             f"d={total:.3f}:r={FPS},format=rgba[bg0]")
-    f.append(f"[bg0][shadow]overlay=x={MX + 6}:y={MY + 14}[bg1]")
-    f.append(f"[bg1][vid]overlay=x={MX}:y={MY}[base]")
+        zchain = f",scale={VW}:{VH}:flags=lanczos{sharp_str}"
+        scale_in = ""
+
+    pre_chain = f"{pre}{scale_in}," if scale_in else pre
+    if layout == "full":
+        f.append(f"[0:v]{pre_chain}fps={FPS},setpts=PTS*{stretch:.6f}"
+                 f"{zchain},setpts=PTS-STARTPTS,format=yuv420p[base]")
+    else:
+        f.append(f"[0:v]{pre_chain}fps={FPS},setpts=PTS*{stretch:.6f}"
+                 f"{zchain},setpts=PTS-STARTPTS,format=rgba[v0]")
+        f.append(f"[{mask_idx}:v]format=rgba[m1]")
+        f.append("[v0][m1]alphamerge[vid]")
+        f.append(f"[{bg_idx}:v][vid]overlay=x={MX}:y={MY}:shortest=1,format=yuv420p[base]")
 
     prev = "base"
+
+    # ---- 操作聚焦光圈（推镜到位瞬间闪现 0.55s，清晰标出点击/关注位置）
+    if ring_idx is not None and ring_zooms:
+        ring_half = 64
+        for i, z in enumerate(ring_zooms):
+            t0 = float(z["at"]) + ramp_in * 0.55
+            t1 = min(total, t0 + 0.58)
+            zv = float(z.get("z", 1.50))
+            ax = float(z.get("x", VW / 2))
+            ay = float(z.get("y", VH / 2))
+            # After zoom centers on (ax, ay) clamped to [VW/(2z), VW - VW/(2z)], map target to output screen coords
+            cx = max(VW / (2 * zv), min(VW - VW / (2 * zv), ax))
+            cy = max(VH / (2 * zv), min(VH - VH / (2 * zv), ay))
+            ox = int(round(MX + VW / 2 + (ax - cx) * zv - ring_half))
+            oy = int(round(MY + VH / 2 + (ay - cy) * zv - ring_half))
+            f.append(f"[{ring_idx}:v]format=rgba,fade=t=in:st={t0:.3f}:d=0.10:alpha=1,"
+                     f"fade=t=out:st={max(t0, t1 - 0.22):.3f}:d=0.22:alpha=1[rg{i}]")
+            f.append(f"[{prev}][rg{i}]overlay=x={ox}:y={oy}:enable='between(t,{t0:.3f},{t1:.3f})'[rgo{i}]")
+            prev = f"rgo{i}"
+
     for i, (c, idx) in enumerate(zip(cards, card_idx)):
         t_in = float(c.get("in", 0))
         t_out = float(c.get("out", total))
@@ -564,25 +696,29 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
     stage_subs(pr)
     f.append(f"[{prev}]subtitles=filename={pr.ass.name}[vf]")
 
-    # ---- 声音
-    vo_gain = float(pr.get("voice", "gain_db", default=6))
+    # ---- 声音（支持 -16 LUFS 标准化）
+    vo_gain = float(pr.get("voice", "gain_db", default=0))
+    use_loudnorm = bool(pr.get("voice", "loudnorm", default=True))
+    vo_filter = "loudnorm=I=-16:TP=-1.5:LRA=11" if use_loudnorm else f"volume={vo_gain}dB"
+    if use_loudnorm and vo_gain != 0:
+        vo_filter += f",volume={vo_gain}dB"
     a_parts = []
     if bgm_idx is not None:
-        bvol = float(pr.get("bgm", "volume", default=0.12))
-        duck = bool(pr.get("bgm", "duck", default=False))
+        bvol = float(pr.get("bgm", "volume", default=0.11))
+        duck = bool(pr.get("bgm", "duck", default=True))
         a_parts.append(f"[{bgm_idx}:a]aresample=48000,atrim=0:{total:.3f},asetpts=N/SR/TB,"
-                       f"volume={bvol},afade=t=in:st=0:d=1.8,"
-                       f"afade=t=out:st={max(total - 2.6, 0):.3f}:d=2.6[bgm]")
+                       f"volume={bvol},afade=t=in:st=0:d=1.5,"
+                       f"afade=t=out:st={max(total - 2.2, 0):.3f}:d=2.2[bgm]")
         if duck:
-            a_parts.append(f"[1:a]volume={vo_gain}dB,asplit=2[vomix][vosc]")
-            a_parts.append("[bgm][vosc]sidechaincompress=threshold=0.035:ratio=8:"
-                           "attack=12:release=380:makeup=1[duck]")
+            a_parts.append(f"[1:a]{vo_filter},asplit=2[vomix][vosc]")
+            a_parts.append("[bgm][vosc]sidechaincompress=threshold=0.035:ratio=6:"
+                           "attack=12:release=320:makeup=1[duck]")
             mix_in = "[vomix][duck]"
         else:
-            a_parts.append(f"[1:a]volume={vo_gain}dB[vomix]")
+            a_parts.append(f"[1:a]{vo_filter}[vomix]")
             mix_in = "[vomix][bgm]"
     else:
-        a_parts.append(f"[1:a]volume={vo_gain}dB[vomix]")
+        a_parts.append(f"[1:a]{vo_filter}[vomix]")
         mix_in = "[vomix]"
 
     if sfx_idx is not None:
@@ -601,15 +737,16 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
     stem = pr.d.get("name") or pr.path.stem
     out = pr.out / (f"{stem}-preview.mp4" if preview else f"{stem}.mp4")
 
+    enc_name, enc_args = detect_encoder(enc_pref, CRF)
     cmd = [FFMPEG, "-hide_banner", "-y"]
     for grp in inputs:
         cmd += grp
     cmd += ["-filter_complex_script", str(script),
             "-map", "[vf]", "-map", "[a]", "-t", f"{total:.3f}",
-            "-c:v", "libx264", "-preset", "slow", "-crf", str(CRF), "-pix_fmt", "yuv420p",
+            *enc_args,
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
             "-movflags", "+faststart", str(out)]
-    print(f"[>] 渲染 {out.name} …")
+    print(f"[>] 渲染 {out.name}（编码器={enc_name}, CQ/CRF={CRF}）…")
     # cwd 切到字幕目录，让 subtitles=filename= 拿到纯文件名
     sh(cmd, cwd=str(pr.work))
     mb = out.stat().st_size / 1048576
@@ -649,24 +786,26 @@ def stage_probe(pr: Project, every: float = 5.0) -> None:
 SKELETON = {
     "name": "my-intro",
     "video": {
-        "src": "record.mp4",
+        "src": "obs-record.mkv",
+        "layout": "full",
         "trim_head": 0,
         "crop": "",
         "stretch_to_voice": True,
-        "frame": {"w": 1560, "h": 878, "radius": 20, "bg": ["0f1324", "2b3358"],
-                  "ramp_in": 0.42, "hold": 1.15, "ramp_out": 0.55},
+        "ramp_in": 0.38,
+        "hold": 1.25,
+        "ramp_out": 0.48,
+        "frame": {"w": 1760, "h": 990, "radius": 18, "bg": ["0f172a", "1e293b"]},
     },
-    "voice": {"provider": "latent", "voice": "voice-120", "gap": 0.32, "gain_db": 6},
+    "voice": {"provider": "latent", "voice": "voice-120", "gap": 0.24, "gain_db": 0, "loudnorm": True},
     "segments": [
-        {"tts": "[笑] GitHub 上又传来喜讯！", "sub": "GitHub 上又传来喜讯！"},
+        {"tts": "[笑] GitHub 届又传来喜讯！", "sub": "GitHub 届又传来喜讯！"},
     ],
-    "zooms": [{"at": 8.0, "x": 780, "y": 440, "z": 1.36}],
+    "zooms": [{"at": 8.0, "x": 960, "y": 540, "z": 1.55, "ring": True}],
     "cards": [],
-    "caption": {"start": "项目名 ｜ 一句话定位", "end": "github.com/owner/repo ｜ ★ 0",
-                "start_at": 0.3, "start_until": 4.4},
-    "subtitle": {"font": "Microsoft YaHei", "size": 46, "margin_v": 46},
-    "bgm": {"src": "", "volume": 0.12, "duck": False},
-    "output": {"w": 1920, "h": 1080, "fps": 30, "crf": 19, "supersample": 2},
+    "caption": {"start": "", "end": "", "start_at": 0.3, "start_until": 4.4},
+    "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
+    "bgm": {"src": "", "volume": 0.11, "duck": True},
+    "output": {"w": 1920, "h": 1080, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
 }
 
 
@@ -700,6 +839,7 @@ def main() -> None:
         if name in ("render", "run"):
             p.add_argument("--preview", type=float, help="只渲染前 N 秒")
             p.add_argument("--bgm", type=Path, help="覆盖 project.json 里的 BGM")
+            p.add_argument("--encoder", choices=("auto", "nvenc", "qsv", "cpu"), help="强制指定硬件/软件编码器")
         if name == "probe":
             p.add_argument("--every", type=float, default=5.0, help="抽帧间隔秒数")
 
@@ -716,12 +856,12 @@ def main() -> None:
     elif a.cmd == "subs":
         stage_subs(pr)
     elif a.cmd == "render":
-        stage_render(pr, a.preview, a.bgm)
+        stage_render(pr, a.preview, a.bgm, a.encoder)
     elif a.cmd == "run":
         stage_tts(pr, a.force)
         stage_subs(pr)
         stage_assets(pr)
-        stage_render(pr, a.preview, a.bgm)
+        stage_render(pr, a.preview, a.bgm, a.encoder)
 
 
 if __name__ == "__main__":
