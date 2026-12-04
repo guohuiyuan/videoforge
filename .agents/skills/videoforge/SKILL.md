@@ -9,30 +9,32 @@ tags: [videoforge, remotion, threejs, ffmpeg, video-router, skills, composable]
 
 # VideoForge · 可组装视频总控路由
 
-不再为每类视频重复造轮子：所有**底座能力（`cap-*`）**只维护一份，所有**视频配方（`recipe-*`）**只描述版式、节奏与编排，二者可以任意自由组装。
+不再为每类视频重复造轮子：所有**底座能力（`cap-*`）**只维护一份，所有**视频模板（`vf-*`）**只描述版式、节奏与编排，二者可以任意自由组装。
 
 ---
 
-## 一、5 类标准配方快速路由表
+## 一、5 类标准模板快速路由表
 
-| # | 配方 Skill | 适用场景 | 默认画幅 | 舞台 & 动效 | 默认角色 & 配音 | 进度条 & 字幕 |
-|---|---|---|---|---|---|---|
-| 1 | `recipe-sprite-vertical` | GitHub 工具安利 / 快节奏竖屏信息图 | `1080×1920` | `DynamicBackground` + `MotionWidgets` | 2D Q版贴图（24槽位） + `voice-120` | `TopProgressBar` + `BilingualSubtitle` |
-| 2 | `recipe-sprite-horizontal` | 长文解读 / 实测吐槽 / 复古杂谈 | `1920×1080` | `DynamicBackground(paper)` + 截图/图表 | 2D 贴纸立绘（QQ秀情绪路由） + `evil-neuro-cn` | `BottomChapterBar` + 黑底单行字幕 |
-| 3 | `recipe-know-explainer` | 高知识密度科普 / 方法论 / 术语教学 | `1920×1080` | `OneTakeGround(dusk/paper)` + 连续运镜 + 真实光标 | 2D 全身立绘按需 30–50% 出镜 + `voice-120` | `RunnerChapterBar`（底部奔跑小人） + `CinemaSubtitle` |
-| 4 | `recipe-rec-screencast` | 软件/仓库录屏 → 介绍片（FFmpeg 直出/精剪） | `1920×1080` | 联系表体检 + 旁白反剪 + 点击推镜 | 纯实录画面 + `voice-120`（首句=标题原句） | 外挂 SRT + 烧录 ASS + HTML 封面 |
-| 5 | `recipe-voxel-3d` | 沉浸叙事 / 心理学 / 爆款深度拆解 | `1080×1920` | 4s 原声冷开局 + `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` | **Three.js 3D 像素大肥鱼演播室（30fps 口型同步）** + `voice-120` | `TopPixelRunnerBar`（顶部安全区下方） + `CleanSubtitle` |
+直接说 **“用模板1~5”**、**中文短名**（如“用录屏精剪”）或 **短代号**（如 `vf-rec`）即可调度：
+
+| 编号 | 短名 | Skill 代号 | 适用场景 | 默认画幅 | 舞台 & 动效 | 默认角色 & 配音 | 进度条 & 字幕 |
+|---|---|---|---|---|---|---|---|
+| **01** | **竖屏信息图** | `vf-vertical` | GitHub 工具安利 / 快节奏竖屏信息图 | `1080×1920` | `DynamicBackground` + `MotionWidgets` | 2D Q版贴图（24槽位） + `voice-120` | `TopProgressBar` + `BilingualSubtitle` |
+| **02** | **横屏方格纸** | `vf-essay` | 长文解读 / 实测吐槽 / 复古杂谈 | `1920×1080` | `DynamicBackground(paper)` + 截图/图表 | 2D 贴纸立绘（QQ秀情绪路由） + `evil-neuro-cn` | `BottomChapterBar` + 黑底单行字幕 |
+| **03** | **无边框科普** | `vf-know` | 高知识密度科普 / 方法论 / 术语教学 | `1920×1080` | `OneTakeGround(dusk/paper)` + 连续运镜 + 真实光标 | 2D 全身立绘按需 30–50% 出镜 + `voice-120` | `RunnerChapterBar`（底部奔跑小人） + `CinemaSubtitle` |
+| **04** | **录屏精剪** | `vf-rec` | OBS / Recordly 录屏 → 介绍片（GPU 直出） | `1920×1080` | 联系表体检 + 旁白反剪 + 点击推镜 | 纯实录画面 + `voice-120`（首句=标题原句） | 外挂 SRT + 烧录 ASS + `repo-page` 白底封面 |
+| **05** | **3D像素叙事** | `vf-3d` | 沉浸叙事 / 心理学 / 爆款深度拆解 | `1080×1920` | 4s 原声冷开局 + `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` | **Three.js 3D 像素大肥鱼演播室（30fps 口型同步）** + `voice-120` | `TopPixelRunnerBar`（顶部安全区下方） + `CleanSubtitle` |
 
 ---
 
 ## 二、自由混搭（Lego 组装示例）
 
-用户说任何组合需求，直接跨配方取对应积木即可，无需新建仓库：
-- *“用 `know-explainer` 的无边框美学，但主角换成 3D 像素大肥鱼口型同步”*
+用户说任何组合需求，直接跨模板取对应积木即可，无需新建仓库：
+- *“用 `vf-know` 的无边框美学，但主角换成 3D 像素大肥鱼口型同步”*
   → `OneTakeGround` + `VoxelDaFeiYuStudio`（自动适配 16:9！）+ `tools/tts_pipeline.py --stitch --lip-sync` + `RunnerChapterBar`
-- *“先用 `rec-screencast` 把录屏反剪对齐，再放进 `FloatingVideo3D` 做竖屏深度拆解”*
+- *“先用 `vf-rec` 把录屏反剪对齐，再放进 `FloatingVideo3D` 做竖屏深度拆解”*
   → `tools/screencast/screencut.py` 产出净区精剪片段 → `FloatingVideo3D` 零裁切嵌入 9:16 舞台
-- *“用 `sprite-vertical` 做工具安利，但 BGM 自动从 `go-music-dl` 拉轻快曲子”*
+- *“用 `vf-vertical` 做工具安利，但 BGM 自动从 `go-music-dl` 拉轻快曲子”*
   → `tools/bgm.py` + `DynamicBackground` + `CharacterSprite` + `SfxTrack`
 
 ---
@@ -49,7 +51,7 @@ tags: [videoforge, remotion, threejs, ffmpeg, video-router, skills, composable]
 
 ## 四、如何添加第 6、7、8 类新视频 Skill
 
-只需新建 `.agents/skills/recipe-<你的新类型>/SKILL.md`，声明：
+只需新建 `.agents/skills/vf-<你的新短名>/SKILL.md`，声明：
 1. 选用的画幅与风格特征；
 2. 复用的底座能力（引用 `cap-voice-lipsync` / `cap-bgm-sfx` / `cap-characters` / `cap-publish-compliance`）；
 3. 选用的 `src/core` 积木组件（如有全新视觉组件，沉淀回 `src/core/` 供未来共享）；

@@ -11,6 +11,9 @@
     background: radial-gradient(circle at 18% 15%, #1e293b 0%, #090d16 62%, #04070d 100%);
     color: #f8fafc;
   }
+  .bg-layer {
+    position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1;
+  }
   .grid {
     position: absolute; inset: 0;
     background-image: radial-gradient(rgba(148,163,184,0.16) calc(var(--u)*1.5), transparent calc(var(--u)*1.5));
@@ -78,11 +81,30 @@
     transform: rotateX(4deg);
   }
   .shot-card img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+
+  @media (max-aspect-ratio: 1/1) {
+    .wrap {
+      justify-content: center; gap: calc(var(--u)*48);
+      padding: calc(var(--u)*84) calc(var(--u)*64);
+    }
+    .top { flex-direction: column; align-items: flex-start; gap: calc(var(--u)*22); }
+    .badges { justify-content: flex-start; }
+    .kicker { font-size: calc(var(--u)*36); padding: calc(var(--u)*14) calc(var(--u)*30); }
+    .pill { font-size: calc(var(--u)*30); padding: calc(var(--u)*12) calc(var(--u)*24); }
+    .title-cn { font-size: calc(var(--u)*124); line-height: 1.14; }
+    .sub-row { flex-wrap: wrap; margin-top: calc(var(--u)*24); gap: calc(var(--u)*16); }
+    .title-en { font-size: calc(var(--u)*44); }
+    .desc { font-size: calc(var(--u)*36); white-space: normal; }
+    .shot-stage { flex: 0 0 auto; margin-top: calc(var(--u)*16); }
+    .shot-card { max-height: none; height: auto; aspect-ratio: 16 / 10; }
+  }
 </style>
 </head>
 <body>
-  <div class="grid"></div>
-  <div class="glow"></div>
+  <div class="bg-layer">
+    <div class="grid"></div>
+    <div class="glow"></div>
+  </div>
   <div class="wrap">
     <div>
       <div class="top">

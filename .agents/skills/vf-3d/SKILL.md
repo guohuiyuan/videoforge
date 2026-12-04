@@ -1,13 +1,13 @@
 ---
-name: recipe-voxel-3d
-description: "视频配方 5（来自 addictive-storytelling）：9:16 竖屏沉浸式叙事与爆款拆解。4 秒原片原声冷开局 + 纯 Three.js 3D 像素大肥鱼演播室（30fps 音频 RMS 口型同步）+ 12 封面 3D 透视飞掠墙 + 零裁切 3D 悬浮画框 + 顶部安全区像素奔跑等比进度条 + 4 比例 3D 封面。"
-display_name: "配方 05 · 3D 像素口型同步沉浸叙事"
+name: vf-3d
+description: "模板 5「3D像素叙事」（原 recipe-voxel-3d）：9:16 竖屏沉浸式叙事与爆款拆解。4 秒原片原声冷开局 + 纯 Three.js 3D 像素大肥鱼演播室（30fps 音频 RMS 口型同步）+ 12 封面 3D 透视飞掠墙 + 零裁切 3D 悬浮画框 + 顶部安全区像素奔跑等比进度条 + 4 比例 3D 封面。"
+display_name: "05 · 3D像素叙事"
 version: 1.0.0
 license: AGPL-3.0
-tags: [recipe, voxel-3d, threejs, lip-sync, 9x16, storytelling, remotion]
+tags: [vf-template, 3D像素叙事, 模板5, voxel-3d, threejs, lip-sync, 9x16, storytelling]
 ---
 
-# 配方 05 · 3D 像素大肥鱼沉浸叙事（`1080×1920`, 30fps）
+# 05 · 3D像素叙事（`vf-3d` · `1080×1920`, 30fps）
 
 适用场景：爆款方法论深度拆解、心理学/认知科普、高留存叙事节奏视频（2–5 分钟）。
 

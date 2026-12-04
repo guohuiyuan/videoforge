@@ -19,11 +19,11 @@ videoforge/
 │   ├── cap-bgm-sfx/                  #    [能力3] BGM 预设/go-music-dl 自动配乐 + 10 音效防撞车轨
 │   ├── cap-characters/               #    [能力4] 2D 24槽位半身贴图 / 2D 全身立绘 / Three.js 3D 像素角色
 │   ├── cap-publish-compliance/       #    [能力5] 4 比例封面 + 全平台合规红线机检 + Faststart 封装
-│   ├── recipe-sprite-vertical/       #    [配方1] 竖屏大肥鱼强动效信息图（9:16）
-│   ├── recipe-sprite-horizontal/     #    [配方2] 横屏卡普迪姆复古方格纸（16:9）
-│   ├── recipe-know-explainer/        #    [配方3] 无边框 OneTake 高密度科普（16:9）
-│   ├── recipe-rec-screencast/        #    [配方4] FFmpeg 录屏反剪介绍片（直出/精剪）
-│   └── recipe-voxel-3d/              #    [配方5] 3D 像素演播室 + 冷开局 + 3D 封面墙叙事（9:16）
+│   ├── vf-vertical/                  #    [01 竖屏信息图] 竖屏大肥鱼强动效信息图（9:16）
+│   ├── vf-essay/                     #    [02 横屏方格纸] 横屏卡普迪姆复古方格纸（16:9）
+│   ├── vf-know/                      #    [03 无边框科普] 无边框 OneTake 高密度科普（16:9）
+│   ├── vf-rec/                       #    [04 录屏精剪] OBS/Recordly 录屏精剪介绍片（GPU直出）
+│   └── vf-3d/                        #    [05 3D像素叙事] 3D 像素演播室 + 冷开局 + 3D 封面墙（9:16）
 │
 ├── tools/                            # 🛠️ 统一 Python 媒体工具箱（零重型依赖，标准库 + FFmpeg）
 │   ├── latent_media.py               #    配音与文生图统一底层 CLI
@@ -55,7 +55,7 @@ videoforge/
 
 ## 二、5 类视频配方 × 公共积木对照矩阵
 
-| 能力维度 | 01 竖屏大肥鱼 | 02 横屏卡普迪姆 | 03 无边框科普 | 04 录屏介绍片 | 05 3D 像素叙事 |
+| 能力维度 | 01 竖屏信息图 (`vf-vertical`) | 02 横屏方格纸 (`vf-essay`) | 03 无边框科普 (`vf-know`) | 04 录屏精剪 (`vf-rec`) | 05 3D像素叙事 (`vf-3d`) |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **配音 + `-16 LUFS` + 真实帧轴** | `tts_pipeline.py` | `tts_pipeline.py` | `tts_pipeline.py` | `rec2video.py` + `latent_media.py` | `tts_pipeline.py --stitch --lip-sync` |
 | **BGM 配乐** | `upbeat-anime` / `bgm.py` | `lofi-editorial` / `bgm.py` | `lofi-editorial` / `bgm.py` | `bgm.py` + `musicdl.py` | `lofi-editorial` / `bgm.py` |
@@ -103,7 +103,7 @@ python tools/faststart_pack.py out/Demo/Demo.mp4
 
 以后想新增第 6、7、8 类视频风格时，**无需再建新仓库或复制脚本**：
 
-1. 在 `.agents/skills/recipe-<新风格名>/SKILL.md` 写明该风格的节奏、版式以及引用的 `cap-*` 能力与 `src/core` 组件；
+1. 在 `.agents/skills/vf-<新短名>/SKILL.md` 写明该风格的节奏、版式以及引用的 `cap-*` 能力与 `src/core` 组件；
 2. 若新风格诞生了通用的 React/Three.js 组件或 Python 工具，直接沉淀进 `src/core/` 或 `tools/` 并在 `src/core/index.ts` 导出；
 3. 在 `.agents/skills/videoforge/SKILL.md` 的路由表中加一行即可被 AI Agent 自动调度与自由混搭。
 

@@ -349,7 +349,7 @@ def cmd_new(a) -> None:
     }
     meta = gh_meta(a.repo) if a.repo else None
     if meta:
-        proj["cover"] = {"repo_url": a.repo, "template": "viral-github"}
+        proj["cover"] = {"repo_url": a.repo, "template": "repo-page"}
         say(f"[i] 仓库 {meta['url']}  ★{meta['stars']}  {meta['lang']}  {meta['license']}（全平台合规：网址不烧画面，仅用于封面/简介）")
 
     if a.script:

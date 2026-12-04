@@ -12,7 +12,7 @@ tags: [capability, character, sprite, fullbody, threejs, voxel, lip-sync]
 根据视频风格自由选择或混搭以下三种角色形态，无需重造角色工具链：
 
 ## 形态 A：2D Q 版半身贴图库（24 槽位 + QQ 秀情绪路由）
-适用：`recipe-sprite-vertical`、`recipe-sprite-horizontal`。
+适用：`vf-vertical`（01 竖屏信息图）、`vf-essay`（02 横屏方格纸）。
 ```powershell
 # 1. 生成 2x2 表情网格（先出 1 组 grid_core 验收一致性，再补齐）
 python tools/sprite_pack/generate_pack.py --name dafeiyu-chibi --mode grid_2x2 --groups grid_core --seed 20261126
@@ -26,14 +26,14 @@ python tools/sprite_pack/match_script.py --manifest public/characters/dafeiyu-ch
 Remotion 组件：`import { CharacterSprite } from "../../core";`
 
 ## 形态 B：2D 可扩展全身立绘（按需 30%–50% 出镜）
-适用：`recipe-know-explainer`。锁定 `config/media.json` 中的 `character.generationPrompt.dna` 与 `baseSeed`：
+适用：`vf-know`（03 无边框科普）。锁定 `config/media.json` 中的 `character.generationPrompt.dna` 与 `baseSeed`：
 ```powershell
 python tools/sprite_pack/generate_fullbody.py --help
 ```
 Remotion 组件：`import { FullBodyDafeiyu } from "../../core";`
 
 ## 形态 C：纯 Three.js 3D 像素大肥鱼（零生图成本 + 30fps 真口型同步）
-适用：`recipe-voxel-3d`，也可自由混搭进 16:9 横屏科普或任意多比例封面！
+适用：`vf-3d`（05 3D像素叙事），也可自由混搭进 16:9 横屏科普或任意多比例封面！
 ```tsx
 import { VoxelDaFeiYuStudio, VoxelDaFeiYuCanvas, VoxelChekhovGunCanvas } from "../../core";
 import lipSync from "./lipSync.json";

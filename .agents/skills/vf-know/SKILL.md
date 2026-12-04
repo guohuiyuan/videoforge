@@ -1,13 +1,13 @@
 ---
-name: recipe-know-explainer
-description: "视频配方 3（来自 know2video）：16:9 高知识密度无边框科普导演。去框框 70% 留白、dusk/paper 双色电影换气、全画幅实景实演、OneTake 连续运镜与真实光标因果驱动、底部奔跑小人等比进度条、2D 全身立绘按需 30–50% 克制出镜。"
-display_name: "配方 03 · 无边框 OneTake 高密度科普"
+name: vf-know
+description: "模板 3「无边框科普」（原 recipe-know-explainer）：16:9 高知识密度无边框科普导演。去框框 70% 留白、dusk/paper 双色电影换气、全画幅实景实演、OneTake 连续运镜与真实光标因果驱动、底部奔跑小人等比进度条、2D 全身立绘按需 30–50% 克制出镜。"
+display_name: "03 · 无边框科普"
 version: 1.0.0
 license: AGPL-3.0
-tags: [recipe, know2video, onetake, borderless, explainer, 16x9, fullbody]
+tags: [vf-template, 无边框科普, 模板3, onetake, borderless, explainer, 16x9, fullbody]
 ---
 
-# 配方 03 · 无边框 OneTake 高密度科普（`1920×1080`, 30fps）
+# 03 · 无边框科普（`vf-know` · `1920×1080`, 30fps）
 
 适用场景：技术方法论、术语教学、硬核原理可视化、可收藏速查指南。
 

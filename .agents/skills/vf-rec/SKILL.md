@@ -1,13 +1,13 @@
 ---
-name: recipe-rec-screencast
-description: "视频配方 4（OBS 直出高画质精剪，彻底替代 Recordly 慢速导出）：直接剪 OBS 原始 MKV/MP4 录屏，自动启用本机 GPU NVENC/QSV 硬件极速导出；支持 full（1920x1080 满幅极清，贴近 Craft Anything 示例）与 studio（1760x990 预烘焙静态演播室圆角投影，无每帧 CPU gblur）；Lanczos 超采推镜 + 轻量锐化 + 操作聚焦光圈 + -16 LUFS 人声 + 高点击爆款封面与四处对齐标题文案。"
-display_name: "配方 04 · OBS 直出高画质精剪介绍片（免 Recordly）"
-version: 2.0.0
+name: vf-rec
+description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、-16 LUFS 人声与 BGM 闪避，默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
+display_name: "04 · 录屏精剪"
+version: 2.1.0
 license: AGPL-3.0
-tags: [recipe, obs, screencast, rec2video, nvenc, ffmpeg, hookcheck, github-demo]
+tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, screencast, rec2video, nvenc, ffmpeg]
 ---
 
-# 配方 04 · OBS 直出高画质精剪流水线（免 Recordly 导出）
+# 04 · 录屏精剪（`vf-rec` · `1920×1080`, GPU 极速直出）
 
 **目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、`-16 LUFS` 配音与 BGM 闪避、GPU NVENC 秒级导出与高点击封面/标题文案。
 
@@ -60,8 +60,8 @@ python $R cut <工程>/project.json
 python $R build <工程>/project.json --encoder auto
 python $R check <工程>/project.json
 
-# 7. 多比例封面（HTML 模板 viral-github 或 Remotion GitHubShowcaseCover）
-python $R cover <工程>/project.json --sizes 16x9,4x3,3x4
+# 7. 多比例封面（默认使用经典白底仓库页模板 repo-page；可选深色 viral-github）
+python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
 ```
 
 ### `plan.json` 推镜与聚焦光圈示例（操作更清晰）
@@ -88,11 +88,19 @@ python $R cover <工程>/project.json --sizes 16x9,4x3,3x4
 - **抖音短标题**（<30 字）：`仅11天狂揽2.5万星！这款开源重建引擎彻底火了`
 - **视频号短标题**（6–16 字）：`11天2.5万星开源重建引擎`
 
-### 2. 高点击封面双路线（全平台合规，不印网址与私域词）
-- **路线 A（HTML 秒出）**：`cover.py` 使用内置新模板 `viral-github`（红橙增速胶囊 + 2 行巨字 + 金黄项目标签 + 全宽高清实录界面截图），支持 `16x9` / `4x3` / `3x4` / `9x16`。
-- **路线 B（Remotion 可混搭 3D 大肥鱼）**：直接复用 `src/core` 中的 `GitHubShowcaseCover`（传 `kicker` / `headline` / `accentBadge` / `chips` / `screenshot` / `showVoxelMascot`）。
+### 2. 高点击封面路线（默认经典白底 `repo-page`，全平台合规不印网址与私域词）
+- **默认路线（经典白底仓库页 `repo-page`）**：`cover.py` 默认模板 `repo-page`（`theme: "light"`）：
+  - **版式**：顶部导航（`阅读` / `贡献` / `更新日志` / `安全性`）+ 宽字距大写英文项目名 + **满幅圆形官方图标**（若原图标自带透明圆角边距，需内缩裁成满幅正方形后再入圆形框，杜绝白边）+ 中文大字主标题（6–8 字）+ 双行加粗卖点 + 5 枚胶囊徽章（主语言 / 全平台 / 核心数字 / 开源协议 / `xx.xk Stars`）+ 底部出血高清产品实录截图（优先选顶部元素饱满的页面，确保 16:9 露出区有内容）。
+  - 支持 `16x9` / `4x3` / `3x4` / `9x16` 四规格一键出图。
+- **备选深色路线**：仅在用户明确要求深色高对比视觉风时，切用 `viral-github` 模板或 Remotion `GitHubShowcaseCover`。
 
-### 3. 发国内严审平台前必跑合规自检
+### 3. 兼容已有 Recordly 录屏的剪辑注意点
+- 若输入源本身是 Recordly 导出的成片（已自带光标放大、点击波纹与平滑推镜）：
+  - 使用 `--layout full`，并通过 `crop` 精准裁掉浏览器顶部标签栏、书签栏与地址栏；
+  - `plan.json` 里的 `shots` 仅补在**原片未推镜的广角静态段**，倍率控制在 `1.30–1.35` 且设 `"ring": false`，避免与 Recordly 原生推镜/点击圈双重叠加；
+  - 联系表选段时主动剔除赞助商区域、收款二维码以及地址栏误粘贴/搜索空转片段。
+
+### 4. 发国内严审平台前必跑合规自检
 ```powershell
 python tools/compliance_check.py <工程>/narration.txt --mp4 <工程>/out/<name>.mp4
 ```

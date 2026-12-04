@@ -1,13 +1,13 @@
 ---
-name: recipe-sprite-vertical
-description: "视频配方 1（来自 sprite2video 竖屏大肥鱼风）：9:16 竖屏强动效信息图科普/GitHub工具安利。变色动态背景 + 顶部进度条/NO.xx 标题 + 双语扫金字幕 + 底部/角落 2D Q版大肥鱼情绪贴图 + MotionWidgets 数据动效。"
-display_name: "配方 01 · 竖屏大肥鱼信息图科普"
+name: vf-vertical
+description: "模板 1「竖屏信息图」（原 recipe-sprite-vertical）：9:16 竖屏强动效信息图科普 / GitHub 工具安利。变色动态背景 + 顶部进度条/NO.xx 标题 + 双语扫金字幕 + 底部/角落 2D Q版大肥鱼情绪贴图 + MotionWidgets 数据动效。"
+display_name: "01 · 竖屏信息图"
 version: 1.0.0
 license: AGPL-3.0
-tags: [recipe, sprite2video, dafeiyu, vertical, 9x16, github, explainer]
+tags: [vf-template, 竖屏信息图, 模板1, dafeiyu, vertical, 9x16, github, explainer]
 ---
 
-# 配方 01 · 竖屏大肥鱼信息图（`1080×1920`, 30fps）
+# 01 · 竖屏信息图（`vf-vertical` · `1080×1920`, 30fps）
 
 适用场景：GitHub 开源项目推荐、工具安利、60–100 秒高节奏干货科普。
 

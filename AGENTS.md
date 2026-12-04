@@ -11,7 +11,7 @@
 ## 2. 双层 Skill 调度规则
 - 入口路由：先读 `.agents/skills/videoforge/SKILL.md`。
 - 原子能力按需加载：`.agents/skills/cap-*/SKILL.md`。
-- 具体视频风格加载：`.agents/skills/recipe-*/SKILL.md`（允许跨配方自由混搭）。
+- 具体视频模板加载：`.agents/skills/vf-*/SKILL.md`（`vf-vertical` 竖屏信息图 / `vf-essay` 横屏方格纸 / `vf-know` 无边框科普 / `vf-rec` 录屏精剪 / `vf-3d` 3D像素叙事，允许跨模板自由混搭）。
 
 ## 3. 输出目录与交付底线
 - 每个视频的产物必须独立落盘在 `out/<CompId>/`（包含 `<CompId>.mp4`、多比例 `cover-*.png`、`publish.md`、`qa/`）。
