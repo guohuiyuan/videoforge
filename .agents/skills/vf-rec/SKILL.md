@@ -1,6 +1,6 @@
 ---
 name: vf-rec
-description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、-16 LUFS 人声与 BGM 闪避，默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
+description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与 BGM 闪避，默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
 display_name: "04 · 录屏精剪"
 version: 2.1.0
 license: AGPL-3.0
@@ -9,7 +9,7 @@ tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, scree
 
 # 04 · 录屏精剪（`vf-rec` · `1920×1080`, GPU 极速直出）
 
-**目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、`-16 LUFS` 配音与 BGM 闪避、GPU NVENC 秒级导出与高点击封面/标题文案。
+**目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、**`public/sfx/` 10 声防撞车自动节奏音效**、`-16 LUFS` 配音与 BGM 闪避、GPU NVENC 秒级导出与高点击封面/标题文案。
 
 ---
 
@@ -73,8 +73,32 @@ python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
   ]
 }
 ```
-- **按钮/开关点击**设 `"ring": true`（推镜到位瞬间闪现 0.55 秒亮青色聚焦光圈 + 清脆点击音效）；
-- **纯文字/表格特写**设 `"ring": false`，只做锐利放大不挡字。
+- **按钮/开关点击**设 `"ring": true`（推镜到位瞬间闪现 0.55 秒亮青色聚焦光圈 + 清脆 `click` 音效）；
+- **纯文字/表格特写**设 `"ring": false`，只做锐利放大不挡字，配轻柔 `whoosh`。
+
+### 音效系统（直连 `cap-bgm-sfx` 10 声库 + 10 帧防撞车）
+渲染时自动读取 `public/sfx/` 的 10 种标准短音效（`whoosh` / `pop` / `ding` / `sparkle` / `tick` / `stamp` / `thud` / `mallet` / `click` / `chime`，若缺失先跑 `npm run sfx:gen`），内置与 Remotion `SfxTrack` 一致的**防撞车规则**（默认最小间隔 `0.35s`，同类连播自动 `×0.65` 降音，软限幅防爆音）：
+
+1. **自动节奏音效（`sfx.auto: true`，默认开启）**：
+   - **开场钩子**：`0.06s` 自动打一记清脆 `pop`；
+   - **跨场景大跳剪**（自动比对 `plan.json` 相邻两段原片时间差 `≥ 2.0s`）：提前 `0.14s` 对齐切点打轻柔 `whoosh`；
+   - **推镜 / 点击焦点**：`ring: true` 打 `click`，`ring: false` 打轻柔 `whoosh`；
+   - **最终成果揭晓 & 片尾收官**：末段大跳剪切入成果页自动打 `sparkle`，结尾前 `1.05s` 柔和落 `chime`。
+2. **手动精编 `sfx.cues`（支持秒数 `at` 或段落锚点 `seg + off`，优先级高于自动音效）**：
+```json
+"sfx": {
+  "enabled": true,
+  "auto": true,
+  "gain": 0.72,
+  "min_gap": 0.35,
+  "repeat_scale": 0.65,
+  "cues": [
+    {"seg": 11, "off": 1.6, "sfx": "ding", "vol": 0.85, "note": "上传成功弹窗提示"},
+    {"seg": 12, "off": 0.1, "sfx": "sparkle", "vol": 0.85, "note": "浏览器秒开高清原图"}
+  ]
+}
+```
+> 实际排程结果会同步落盘到 `<工程>/work/sfx-cues.json`，方便随时检查每声落点；如需纯人声不加音效设 `"enabled": false`。
 
 ---
 

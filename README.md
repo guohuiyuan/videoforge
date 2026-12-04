@@ -59,7 +59,7 @@ videoforge/
 |---|:---:|:---:|:---:|:---:|:---:|
 | **配音 + `-16 LUFS` + 真实帧轴** | `tts_pipeline.py` | `tts_pipeline.py` | `tts_pipeline.py` | `rec2video.py` + `latent_media.py` | `tts_pipeline.py --stitch --lip-sync` |
 | **BGM 配乐** | `upbeat-anime` / `bgm.py` | `lofi-editorial` / `bgm.py` | `lofi-editorial` / `bgm.py` | `bgm.py` + `musicdl.py` | `lofi-editorial` / `bgm.py` |
-| **防撞车 SFX** | `SfxTrack` | `SfxTrack` | `SfxTrack` | FFmpeg 合成点 | `SfxTrack` |
+| **防撞车 SFX** | `SfxTrack` | `SfxTrack` | `SfxTrack` | `public/sfx/` 10 声自动节奏 + 防撞车 | `SfxTrack` |
 | **主角形态** | 2D Q版 24槽位 | 2D 模切贴纸 | 2D 全身立绘（按需出镜） | 无（实录为主） | **Three.js 3D 像素演播室** |
 | **舞台 / 动效** | `DynamicBackground` + `MotionWidgets` | `paper` + `DieCutCard` | `OneTakeGround` + 连续运镜 + 光标 | `screencut` 反剪 + 点击推镜 | `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` |
 | **进度条 / 字幕** | `TopProgressBar` + 双语 | `BottomChapterBar` + 黑底条 | `RunnerChapterBar` + `CinemaSubtitle` | ASS 烧录 + SRT 外挂 | `TopPixelRunnerBar` + `CleanSubtitle` |

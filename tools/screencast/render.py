@@ -35,7 +35,12 @@ from pathlib import Path
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 FFPROBE = os.environ.get("FFPROBE", "ffprobe")
-ROOT = Path(__file__).resolve().parent.parent      # 仓库根（keys.env / assets 在这层）
+ROOT = Path(__file__).resolve().parent.parent      # tools/ 目录
+REPO_ROOT = ROOT.parent                            # VideoForge 仓库根（public/sfx 在这层）
+SFX_LIBRARY_NAMES = (
+    "whoosh", "pop", "ding", "sparkle", "tick",
+    "stamp", "thud", "mallet", "click", "chime",
+)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/141.0 Safari/537.36"
 SR = 48000
 
@@ -386,23 +391,184 @@ def one_click(seed: int, pitch: float = 1.0) -> list[float]:
     return out
 
 
-def make_sfx(path: Path, clicks: list[float], dur: float, gain: float = 0.55) -> None:
-    total = int(dur * SR) + SR // 2
+def _resolve_sfx_wav(name: str, pr: "Project | None" = None) -> Path | None:
+    """按优先级寻找标准短音效 WAV：工程内 sfx/ → VideoForge public/sfx/。"""
+    key = Path(name).stem.lower()
+    candidates: list[Path] = []
+    if pr is not None:
+        candidates.append(pr.root / "sfx" / f"{key}.wav")
+        p_direct = Path(name)
+        if p_direct.is_file():
+            return p_direct
+    candidates.append(REPO_ROOT / "public" / "sfx" / f"{key}.wav")
+    for c in candidates:
+        if c.is_file():
+            return c
+    return None
+
+
+def _load_sfx_mono(name: str, pr: "Project | None" = None, seed: int = 17) -> list[float]:
+    """将标准 SFX WAV 解码重采样为 48kHz 浮点单声道数组；缺失 click 时回退合成。"""
+    wav_p = _resolve_sfx_wav(name, pr)
+    if wav_p is not None:
+        pcm = decode_pcm(wav_p)
+        if pcm:
+            n_frames = len(pcm) // 4
+            # decode_pcm 输出 48kHz stereo s16le，取左声道并将单声峰值归一至 0.90，确保 10 声存在感一致
+            samples = struct.unpack(f"<{n_frames * 2}h", pcm)
+            mono = [samples[i * 2] / 32768.0 for i in range(n_frames)]
+            peak = max((abs(x) for x in mono), default=0.0)
+            if peak > 1e-4:
+                scale = 0.90 / peak
+                return [x * scale for x in mono]
+            return mono
+    if Path(name).stem.lower() == "click":
+        return one_click(seed)
+    return []
+
+
+def collect_sfx_cues(pr: "Project", total: float) -> list[dict]:
+    """汇总手动 sfx.cues 与自动节奏音效（开场 pop / 大切镜 whoosh / 点击 click / 揭晓 sparkle / 收官 chime），
+    并执行与 Remotion SfxTrack 一致的防撞车规则（min_gap 默认 0.35s + 同类连播 x0.65 降音）。"""
+    cfg = pr.get("sfx", default={}) or {}
+    if cfg.get("enabled", True) is False:
+        return []
+    auto = bool(cfg.get("auto", True))
+    min_gap = float(cfg.get("min_gap", 0.35))
+    repeat_scale = float(cfg.get("repeat_scale", 0.65))
+
+    tl = pr.timeline or {}
+    segs = tl.get("segs") or []
+    seg_starts = {int(s["i"]): float(s["start"]) for s in segs}
+
+    raw: list[dict] = []
+
+    # 1) 手动精编 cues（最高优先级，支持 at 秒数或 seg + off 段落锚点）
+    for c in (cfg.get("cues") or []):
+        sfx_name = str(c.get("sfx") or "ding").strip()
+        if "at" in c and c["at"] is not None:
+            t = float(c["at"])
+        elif "seg" in c and int(c["seg"]) in seg_starts:
+            t = seg_starts[int(c["seg"])] + float(c.get("off", 0.0))
+        else:
+            continue
+        if 0.0 <= t < total:
+            raw.append({
+                "at": round(t, 3),
+                "sfx": sfx_name,
+                "vol": float(c.get("vol", 0.85)),
+                "priority": 0,
+                "note": str(c.get("note", "manual")),
+            })
+
+    # 2) 自动节奏音效（补足录屏片子的听觉反馈，且克制不轰炸）
+    if auto and total > 1.0:
+        # 2a) 开场首句轻脆弹出
+        raw.append({"at": 0.06, "sfx": "pop", "vol": 0.68, "priority": 1, "note": "auto:opening"})
+
+        # 2b) 依据 plan.json 识别「原片非连续跳剪」（跨场景切镜，提前 0.14s 对齐切点）
+        plan_p = pr.root / "plan.json"
+        plan_segs = []
+        if plan_p.is_file():
+            try:
+                plan_segs = json.loads(plan_p.read_text(encoding="utf-8")).get("segments") or []
+            except (OSError, ValueError):
+                plan_segs = []
+
+        last_seg_idx = len(segs)
+        if len(plan_segs) == len(segs) and len(segs) >= 2:
+            gap = float(tl.get("gap", pr.get("voice", "gap", default=0.24)))
+            for idx in range(1, len(segs)):
+                prev_at = plan_segs[idx - 1].get("at")
+                cur_at = plan_segs[idx].get("at")
+                if prev_at is None or cur_at is None:
+                    continue
+                prev_want = float(segs[idx - 1]["dur"]) + gap
+                jump = abs(float(cur_at) - (float(prev_at) + prev_want))
+                if jump >= 2.0:
+                    cut_t = float(segs[idx]["start"])
+                    is_final_reveal = (idx == last_seg_idx - 1)
+                    if is_final_reveal:
+                        raw.append({"at": round(max(0.0, cut_t + 0.08), 3), "sfx": "sparkle",
+                                    "vol": 0.72, "priority": 1, "note": f"auto:reveal@seg{idx + 1}"})
+                    else:
+                        raw.append({"at": round(max(0.0, cut_t - 0.14), 3), "sfx": "whoosh",
+                                    "vol": 0.56, "priority": 2, "note": f"auto:cut@seg{idx + 1}"})
+
+        # 2c) 推镜与点击聚焦（ring=true 打清脆 click，纯文字放大打轻柔 whoosh）
+        for z in (pr.d.get("zooms") or []):
+            zt = float(z["at"])
+            if z.get("ring", True):
+                raw.append({"at": round(zt, 3), "sfx": "click", "vol": 0.88,
+                            "priority": 1, "note": "auto:zoom-click"})
+            else:
+                raw.append({"at": round(max(0.0, zt - 0.12), 3), "sfx": "whoosh", "vol": 0.46,
+                            "priority": 2, "note": "auto:zoom-whoosh"})
+
+        # 2d) 片尾柔和收官和弦（仅片长 >= 8s 时启用）
+        if total >= 8.0:
+            raw.append({"at": round(max(0.0, total - 1.05), 3), "sfx": "chime", "vol": 0.46,
+                        "priority": 2, "note": "auto:outro"})
+
+    # 3) 防撞车排程：先保留全部高优先级（手动 > 核心自动 > 辅助自动），按时间合并并执行 min_gap & repeat_scale
+    raw.sort(key=lambda x: (x["priority"], x["at"]))
+    accepted: list[dict] = []
+    for c in raw:
+        if any(abs(c["at"] - a["at"]) < min_gap for a in accepted):
+            if c["priority"] > 0:
+                continue
+        accepted.append(dict(c))
+
+    accepted.sort(key=lambda x: x["at"])
+    prev_sfx = ""
+    for c in accepted:
+        if c["sfx"] == prev_sfx:
+            c["vol"] = round(c["vol"] * repeat_scale, 3)
+        prev_sfx = c["sfx"]
+    return accepted
+
+
+def make_sfx_track(path: Path, cues: list[dict], dur: float, gain: float = 0.72,
+                   pr: "Project | None" = None) -> int:
+    """将排程好的音效列表混写成 48kHz 立体声 WAV，使用软限幅防止爆音。"""
+    if not cues or dur <= 0:
+        return 0
+    total = int(dur * SR) + SR
     buf = [0.0] * total
-    pitches = [1.0, 0.94, 1.04, 0.97, 1.02, 0.99]
-    for i, t0 in enumerate(clicks):
-        w = one_click(17 + i * 13, pitch=pitches[i % len(pitches)])
-        s = int(t0 * SR)
-        for j, v in enumerate(w):
+    cache: dict[str, list[float]] = {}
+    placed = 0
+    for i, c in enumerate(cues):
+        name = str(c["sfx"]).lower()
+        if name not in cache:
+            cache[name] = _load_sfx_mono(name, pr, seed=17 + i * 13)
+        wave_data = cache[name]
+        if not wave_data:
+            continue
+        vol = float(c.get("vol", 0.8)) * gain
+        s = max(0, int(float(c["at"]) * SR))
+        for j, v in enumerate(wave_data):
             if s + j < total:
-                buf[s + j] += v
-    pcm = b"".join(struct.pack("<h", max(-32768, min(32767, int(v * gain * 32767)))) * 2
-                   for v in buf)
+                buf[s + j] += v * vol
+        placed += 1
+    if placed == 0:
+        return 0
+    # 软限幅 tanh 保护，确保清脆响亮且永不削波爆音
+    pcm = b"".join(
+        struct.pack("<h", max(-32768, min(32767, int(math.tanh(v) * 32767)))) * 2
+        for v in buf
+    )
     with wave.open(str(path), "wb") as f:
         f.setnchannels(2)
         f.setsampwidth(2)
         f.setframerate(SR)
         f.writeframes(pcm)
+    return placed
+
+
+def make_sfx(path: Path, clicks: list[float], dur: float, gain: float = 0.55) -> None:
+    """向后兼容旧接口：将纯点击时刻转为 click 音效轨。"""
+    cues = [{"at": t0, "sfx": "click", "vol": 0.9} for t0 in clicks]
+    make_sfx_track(path, cues, dur, gain=gain)
 
 
 def detect_encoder(preferred: str = "auto", crf: int = 17) -> tuple[str, list[str]]:
@@ -512,13 +678,24 @@ def stage_assets(pr: Project) -> dict:
     ring = pr.work / "focus_ring.png"
     make_focus_ring(ring, 128)
 
-    zooms = pr.d.get("zooms", []) or []
     sfx = None
-    if zooms and pr.total:
-        sfx = pr.work / "sfx.wav"
-        make_sfx(sfx, [float(z["at"]) for z in zooms], pr.total,
-                 float(pr.get("sfx", "gain", default=0.55)))
-    print(f"[+] 布局={layout} ({vw}x{vh}, r={radius})；聚焦光圈就绪；点击音 {len(zooms)} 记")
+    sfx_cues = collect_sfx_cues(pr, pr.total) if pr.total else []
+    sfx_summary = "已关闭"
+    if sfx_cues and pr.total:
+        sfx_path = pr.work / "sfx.wav"
+        gain = float(pr.get("sfx", "gain", default=0.72))
+        placed = make_sfx_track(sfx_path, sfx_cues, pr.total, gain=gain, pr=pr)
+        if placed:
+            sfx = sfx_path
+            counts: dict[str, int] = {}
+            for c in sfx_cues:
+                counts[c["sfx"]] = counts.get(c["sfx"], 0) + 1
+            detail = ", ".join(f"{k}×{v}" for k, v in counts.items())
+            sfx_summary = f"{placed} 声 ({detail})"
+            (pr.work / "sfx-cues.json").write_text(
+                json.dumps(sfx_cues, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+    print(f"[+] 布局={layout} ({vw}x{vh}, r={radius})；聚焦光圈就绪；音效 {sfx_summary}")
     return {"mask": mask, "backdrop": backdrop, "ring": ring, "sfx": sfx}
 
 
@@ -605,7 +782,7 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
         card_idx.append(len(inputs) - 1)
 
     sfx_idx = None
-    if zooms and assets.get("sfx") and Path(assets["sfx"]).is_file():
+    if assets.get("sfx") and Path(assets["sfx"]).is_file():
         inputs.append(["-i", str(assets["sfx"])])
         sfx_idx = len(inputs) - 1
 
@@ -805,6 +982,7 @@ SKELETON = {
     "caption": {"start": "", "end": "", "start_at": 0.3, "start_until": 4.4},
     "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
     "bgm": {"src": "", "volume": 0.11, "duck": True},
+    "sfx": {"enabled": True, "auto": True, "gain": 0.72, "min_gap": 0.35, "repeat_scale": 0.65, "cues": []},
     "output": {"w": 1920, "h": 1080, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
 }
 
@@ -860,7 +1038,6 @@ def main() -> None:
     elif a.cmd == "run":
         stage_tts(pr, a.force)
         stage_subs(pr)
-        stage_assets(pr)
         stage_render(pr, a.preview, a.bgm, a.encoder)
 
 

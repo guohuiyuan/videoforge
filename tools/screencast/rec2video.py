@@ -214,6 +214,13 @@ def cmd_doctor(a) -> None:
             "         第一次配乐会从 GitHub release 下一个（约 13 MB，缓存在用户目录）；\n"
             "         不想联网就 `--file` 给自己的曲子，或加 `--no-local` 关掉自动安装")
 
+    sfx_dir = ROOT.parent / "public" / "sfx"
+    sfx_wavs = sorted(sfx_dir.glob("*.wav")) if sfx_dir.is_dir() else []
+    if len(sfx_wavs) >= 10:
+        say(f"音效库    ✓ {sfx_dir}（{len(sfx_wavs)} 声防撞车音效就绪）")
+    else:
+        say(f"音效库    – {sfx_dir} 只有 {len(sfx_wavs)} 声（运行 `npm run sfx:gen` 生成全套 10 声）")
+
     py = python_for_cover()
     if py:
         say(f"封面      ✓ playwright 可用（{py}）")
@@ -345,6 +352,7 @@ def cmd_new(a) -> None:
                     "end_at": 0},
         "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
         "bgm": {"src": "", "volume": 0.11, "duck": True},
+        "sfx": {"enabled": True, "auto": True, "gain": 0.72, "min_gap": 0.35, "repeat_scale": 0.65, "cues": []},
         "output": {"w": W, "h": H, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
     }
     meta = gh_meta(a.repo) if a.repo else None
@@ -655,6 +663,13 @@ def cmd_cover(a) -> None:
     specs = sorted(outdir.glob("*.json"))
     if not specs:
         die(f"没生成 spec.json，看 {outdir}")
+    sfx_dir = ROOT.parent / "public" / "sfx"
+    sfx_wavs = sorted(sfx_dir.glob("*.wav")) if sfx_dir.is_dir() else []
+    if len(sfx_wavs) >= 10:
+        say(f"音效库    ✓ {sfx_dir}（{len(sfx_wavs)} 声防撞车音效就绪）")
+    else:
+        say(f"音效库    – {sfx_dir} 只有 {len(sfx_wavs)} 声（运行 `npm run sfx:gen` 生成全套 10 声）")
+
     py = python_for_cover()
     if not py:
         say(f"\n[!] spec 已生成：{specs[0]}\n"
