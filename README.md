@@ -1,7 +1,7 @@
 # VideoForge · 可组装 AI 代码视频底座 & Skill 武器库
 
-> 收录并抽象 **5 类成熟 AI 视频工作流**的公共底座，彻底告别“每做一类视频就重写一遍配音、配乐、生图、动效、字幕、封面与合规脚本”。  
-> 所有原子能力（音乐 / 配音口型 / 生图抠图 / Three.js 3D 角色 / OneTake 运镜 / FFmpeg 录屏反剪 / 合规机检）只维护一份，像乐高一样自由组装，并支持随时新增第 6、7、8 类视频 Skill。
+> 收录并抽象 **6 类成熟 AI 视频工作流**的公共底座，彻底告别“每做一类视频就重写一遍配音、配乐、生图、动效、字幕、封面、开源抓取与合规脚本”。
+> 所有原子能力（音乐 / 配音口型 / 生图抠图 / `aboutme-pets` 动态桌宠 / Three.js 3D 角色 / OneTake 运镜 / 开源雷达评论区句间精剪 / FFmpeg 录屏反剪 / 合规机检）只维护一份，像乐高一样自由组装，并支持随时新增第 7、8、9 类视频 Skill。
 
 - **开源协议**：[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)
 - **整合来源**：`sprite2video`（2 类：竖屏大肥鱼 + 横屏卡普迪姆）· `know2video`（无边框 OneTake 高密度科普）· `rec2video`（FFmpeg 录屏反剪介绍片）· `addictive-storytelling`（3D 像素大肥鱼口型同步沉浸叙事）
@@ -17,20 +17,25 @@ videoforge/
 │   ├── cap-latent-media/             #    [能力1] Latent Audio 配音 + Latent Image 文生图
 │   ├── cap-voice-lipsync/            #    [能力2] 静音裁剪 + -16 LUFS + 真实帧轴 + 30fps RMS 口型同步
 │   ├── cap-bgm-sfx/                  #    [能力3] BGM 预设/go-music-dl 自动配乐 + 10 音效防撞车轨
-│   ├── cap-characters/               #    [能力4] 2D 24槽位半身贴图 / 2D 全身立绘 / Three.js 3D 像素角色
+│   ├── cap-characters/               #    [能力4] 2D 24槽位半身贴图 / 2D 全身立绘 / Three.js 3D 像素 / aboutme-pets 动态桌宠
 │   ├── cap-publish-compliance/       #    [能力5] 4 比例封面 + 全平台合规红线机检 + Faststart 封装
+│   ├── cap-oss-scout/                #    [能力6] GitHub 列表一键算分 + B站评论区挖掘 + 图标抓取 + 300-3200Hz 句间精剪
+│   ├── cap-media-scout/              #    [能力7] guohuiyuan/media-scout 12站素材检索 × Captae MCP 下载/听写/切片闭环
 │   ├── vf-vertical/                  #    [01 竖屏信息图] 竖屏大肥鱼强动效信息图（9:16）
 │   ├── vf-essay/                     #    [02 横屏方格纸] 横屏卡普迪姆复古方格纸（16:9）
 │   ├── vf-know/                      #    [03 无边框科普] 无边框 OneTake 高密度科普（16:9）
 │   ├── vf-rec/                       #    [04 录屏精剪] OBS/Recordly 录屏精剪介绍片（GPU直出）
-│   └── vf-3d/                        #    [05 3D像素叙事] 3D 像素演播室 + 冷开局 + 3D 封面墙（9:16）
+│   ├── vf-3d/                        #    [05 3D像素叙事] 3D 像素演播室 + 冷开局 + 3D 封面墙（9:16）
+│   └── vf-oss-rank/                  #    [06 大肥鱼开源榜] 周榜风格 GitHub×B站 双维开源排行榜（16:9）
 │
 ├── tools/                            # 🛠️ 统一 Python 媒体工具箱（零重型依赖，标准库 + FFmpeg）
 │   ├── latent_media.py               #    配音与文生图统一底层 CLI
 │   ├── tts_pipeline.py               #    一键配音 + -16 LUFS + timeline.json + 主轨拼接 + 30fps lipSync.json
 │   ├── generate_sfx.py               #    程序化合成 10 个标准短音效 WAV
 │   ├── bgm.py & musicdl.py           #    BGM 拉取（内置预设 / 自定义曲目 / go-music-dl 搜索）
-│   ├── sprite_pack/                  #    2D 角色贴图生成、泛洪抠图、锚点归一化、QQ秀情绪路由、全身扩展
+│   ├── sprite_pack/                  #    2D 角色贴图生成、抠图、情绪路由、全身扩展 + fetch_aboutme_pets.py 透明动态精灵表拉取
+│   ├── oss_scout/                    #    build_oss_rank_data.py（GitHub列表一键算分出队列）+ 评论区挖掘 + 图标 + 句间精剪
+│   ├── media_scout/                  #    guohuiyuan/media-scout 12站并发搜素引擎（与 Captae MCP 无缝对接）
 │   ├── screencast/                   #    录屏联系表、首句 LCS≥85% 机检、旁白反剪、推镜、FFmpeg 渲染
 │   ├── compliance_check.py           #    国内全平台四类合规红线自动扫描 + MP4 faststart 校验
 │   └── faststart_pack.py             #    一键重封装 +faststart 并打印 ffprobe 规格摘要
@@ -40,11 +45,12 @@ videoforge/
 │   ├── types/video.ts                #    跨配方共享类型（ProportionalChapter / SubtitleCue / SfxCue 等）
 │   ├── core/                         #    全部可视化积木（src/core/index.ts 统一导出）
 │   │   ├── audio/                    #      SfxTrack（10帧防撞车 + 连播降音）· OptionalAudio
-│   │   ├── stage/                    #      DynamicBackground · CameraRig · OneTakeStage · FloatingVideo3D · MacWindow3D · CoverWall3D
+│   │   ├── stage/                    #      DynamicBackground · ZhoukanBackground · CameraRig · OneTakeStage · FloatingVideo3D · MacWindow3D · CoverWall3D
 │   │   ├── chrome/                   #      TopProgressBar · BottomChapterBar · RunnerChapterBar · TopPixelRunnerBar · BilingualSubtitle · CleanSubtitle
-│   │   ├── characters/               #      CharacterSprite（2D Q版）· FullBodyDafeiyu（2D 全身）· VoxelCharacter3D（Three.js 3D 口型同步）
+│   │   ├── characters/               #      CharacterSprite（2D Q版）· FullBodyDafeiyu（2D 全身）· VoxelCharacter3D（3D 口型同步）· AboutmePetSprite（aboutme-pets 透明桌宠）
+│   │   ├── ranking/                  #      OssRankVideoShell · RankCardScene · SectionInterstitial · AppendixPageScene · RankOpEdScenes · buildOssRankTimeline
 │   │   ├── widgets/                  #      CountUpCard · CompareBar · StampBadge · TerminalBox
-│   │   └── covers/                   #      BilibiliCover · EditorialCover · ContrastVoxelCover（16:9/4:3/3:4/9:16）
+│   │   └── covers/                   #      BilibiliCover · EditorialCover · ContrastVoxelCover · GitHubShowcaseCover · OssRankCover（16:9/4:3/3:4/9:16）
 │   └── videos/_template/             #    最小混搭示范模板（StarterShowcase）
 │
 ├── config/media.json                 # 音色表、BGM 预设、生图默认参数与角色 DNA 单一真相源
@@ -53,18 +59,19 @@ videoforge/
 
 ---
 
-## 二、5 类视频配方 × 公共积木对照矩阵
+## 二、6 类视频配方 × 公共积木对照矩阵
 
-| 能力维度 | 01 竖屏信息图 (`vf-vertical`) | 02 横屏方格纸 (`vf-essay`) | 03 无边框科普 (`vf-know`) | 04 录屏精剪 (`vf-rec`) | 05 3D像素叙事 (`vf-3d`) |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **配音 + `-16 LUFS` + 真实帧轴** | `tts_pipeline.py` | `tts_pipeline.py` | `tts_pipeline.py` | `rec2video.py` + `latent_media.py` | `tts_pipeline.py --stitch --lip-sync` |
-| **BGM 配乐** | `upbeat-anime` / `bgm.py` | `lofi-editorial` / `bgm.py` | `lofi-editorial` / `bgm.py` | `bgm.py` + `musicdl.py` | `lofi-editorial` / `bgm.py` |
-| **防撞车 SFX** | `SfxTrack` | `SfxTrack` | `SfxTrack` | `public/sfx/` 10 声自动节奏 + 防撞车 | `SfxTrack` |
-| **主角形态** | 2D Q版 24槽位 | 2D 模切贴纸 | 2D 全身立绘（按需出镜） | 无（实录为主） | **Three.js 3D 像素演播室** |
-| **舞台 / 动效** | `DynamicBackground` + `MotionWidgets` | `paper` + `DieCutCard` | `OneTakeGround` + 连续运镜 + 光标 | `screencut` 反剪 + 点击推镜 | `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` |
-| **进度条 / 字幕** | `TopProgressBar` + 双语 | `BottomChapterBar` + 黑底条 | `RunnerChapterBar` + `CinemaSubtitle` | ASS 烧录 + SRT 外挂 | `TopPixelRunnerBar` + `CleanSubtitle` |
-| **多比例封面** | `BilibiliCover` | `BilibiliCover` | `EditorialCover` | HTML Playwright | `ContrastVoxelCover` |
-| **合规 & Faststart** | `compliance_check.py` | `compliance_check.py` | `compliance_check.py` | `hookcheck.py` + `compliance_check.py` | `compliance_check.py` |
+| 能力维度                                 |      01 竖屏信息图 (`vf-vertical`)      |  02 横屏方格纸 (`vf-essay`)  |        03 无边框科普 (`vf-know`)        |          04 录屏精剪 (`vf-rec`)          |                  05 3D像素叙事 (`vf-3d`)                  |                 06 大肥鱼开源榜 (`vf-oss-rank`)                 |
+| ---------------------------------------- | :---------------------------------------: | :-----------------------------: | :---------------------------------------: | :----------------------------------------: | :----------------------------------------------------------: | :---------------------------------------------------------------: |
+| **配音 + `-16 LUFS` + 真实帧轴** |            `tts_pipeline.py`            |       `tts_pipeline.py`       |            `tts_pipeline.py`            |   `rec2video.py` + `latent_media.py`   |           `tts_pipeline.py --stitch --lip-sync`           |           `tts_pipeline.py`（OP/过场/ED 7段短口播）           |
+| **素材挖掘 / 数据算分** |                   手动                   |              手动              |                   手动                   |           `screencut` 联系表反剪           |                            手动                            | `cap-oss-scout`（评论区挖掘 + GitHub Scout + 双维算分 + 句间精剪） |
+| **BGM 配乐**                       |       `upbeat-anime` / `bgm.py`       | `lofi-editorial` / `bgm.py` |      `lofi-editorial` / `bgm.py`      |        `bgm.py` + `musicdl.py`        |               `lofi-editorial` / `bgm.py`               |       `bgm.py` 分幕配乐（**原片 `rank_item` 强制零叠音**）       |
+| **防撞车 SFX**                     |               `SfxTrack`               |          `SfxTrack`          |               `SfxTrack`               |   `public/sfx/` 10 声自动节奏 + 防撞车   |                         `SfxTrack`                         |                           `SfxTrack`                           |
+| **主角形态**                       |               2D Q版 24槽位               |           2D 模切贴纸           |          2D 全身立绘（按需出镜）          |               无（实录为主）               |               **Three.js 3D 像素演播室**               |      **`aboutme-pets` 动态精灵表大肥鱼**（仅 OP/过场/ED/封面）      |
+| **舞台 / 动效**                    | `DynamicBackground` + `MotionWidgets` |   `paper` + `DieCutCard`   |    `OneTakeGround` + 连续运镜 + 光标    |       `screencut` 反剪 + 点击推镜       | `EditorialSurface` + `FloatingVideo3D` + `CoverWall3D` | `ZhoukanBackground` + 焦糖5行倍率栏 + 18s 带图标/更新日期附页 |
+| **进度条 / 字幕**                  |         `TopProgressBar` + 双语         |  `BottomChapterBar` + 黑底条  | `RunnerChapterBar` + `CinemaSubtitle` |            ASS 烧录 + SRT 外挂            |          `TopPixelRunnerBar` + `CleanSubtitle`          |            `RankVoSubtitleBar` + 胶囊信息条 + 附页进度条            |
+| **多比例封面**                     |             `BilibiliCover`             |        `BilibiliCover`        |            `EditorialCover`            |              HTML Playwright              |                    `ContrastVoxelCover`                    |                        `OssRankCover`                        |
+| **合规 & Faststart**               |          `compliance_check.py`          |     `compliance_check.py`     |          `compliance_check.py`          | `hookcheck.py` + `compliance_check.py` |                   `compliance_check.py`                   |         `compliance_check.py`（**全片零外链域名红线**）         |
 
 ---
 
@@ -113,4 +120,7 @@ python tools/faststart_pack.py out/Demo/Demo.mp4
 
 - 连续运镜与反 PPT 留白哲学致敬 [feitangyuan/onetake](https://github.com/feitangyuan/onetake)。
 - 动作绑定防撞车 SFX 与语音驱动帧数理念致敬 [Cuongyd196/remotion-cuongit-template](https://github.com/Cuongyd196/remotion-cuongit-template)。
+- 大肥鱼透明 WebP 动态桌宠精灵表素材来自 [hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)。
+- 多源素材并发检索与版权许可标注模块整合自 [guohuiyuan/media-scout](https://github.com/guohuiyuan/media-scout)，下载与转写无缝对接本地 `Captae` MCP。
+- 《大肥鱼开源榜》双维计分与经典版式致敬《周刊哔哩哔哩排行榜》。
 - 本项目所有原创代码、脚本与 Skill 规范均基于 **GNU Affero General Public License v3.0 (AGPL-3.0)** 开源，完整条款见 [LICENSE](./LICENSE)。

@@ -13,6 +13,11 @@ export {
 
 // Stages & Motion Primitives
 export { DynamicBackground, type DynamicBackgroundProps } from "./stage/DynamicBackground";
+export {
+  ZHOUKAN_TOKENS,
+  ZhoukanBackground,
+  type ZhoukanBackgroundProps,
+} from "./stage/ZhoukanBackground";
 export { AnimatedCursor, CameraRig, DieCutCard } from "./stage/OneTakePrimitives";
 export {
   CinemaSubtitle,
@@ -53,8 +58,16 @@ export {
 export { TopPixelRunnerBar } from "./chrome/TopPixelRunnerBar";
 export { BilingualSubtitle, type BilingualSubtitleProps } from "./chrome/BilingualSubtitle";
 
-// Characters (2D Chibi + 2D Fullbody + 3D Three.js Voxel with Lip-Sync)
+// Characters (2D Chibi + 2D Fullbody + 3D Three.js Voxel + aboutme-pets Animated WebP)
 export { CharacterSprite, type CharacterSpriteProps } from "./characters/CharacterSprite";
+export {
+  ABOUTME_PETS_MANIFEST,
+  AboutmePetSprite,
+  DafeiyuPet,
+  type AboutmePetMeta,
+  type AboutmePetSlug,
+  type AboutmePetSpriteProps,
+} from "./characters/AboutmePetSprite";
 export {
   VoxelChekhovGunCanvas,
   VoxelDaFeiYuCanvas,
@@ -80,3 +93,31 @@ export {
   GitHubShowcaseCover,
   type GitHubShowcaseCoverProps,
 } from "./covers/GitHubShowcaseCover";
+export { OssRankCover, type OssRankCoverProps } from "./covers/OssRankCover";
+
+// Open-Source Ranking Blocks (《大肥鱼开源榜》 / vf-oss-rank)
+export {
+  buildOssRankTimeline,
+  type BuildOssRankTimelineOptions,
+  type OssAppendixItem,
+  type OssAppendixPage,
+  type OssRankBgmSpan,
+  type OssRankCallout,
+  type OssRankDataset,
+  type OssRankItem,
+  type OssRankSceneSegment,
+  type OssRankTierSpec,
+  type OssRankTimelinePlan,
+  type OssRankVoBeat,
+} from "./ranking/types";
+export { RankCardScene, type RankCardSceneProps } from "./ranking/RankCardScene";
+export { AppendixPageScene, type AppendixPageSceneProps } from "./ranking/AppendixPageScene";
+export { SectionInterstitial, type SectionInterstitialProps } from "./ranking/SectionInterstitial";
+export {
+  RankEdOutroScene,
+  RankOpDisclaimerScene,
+  RankOpFormulaScene,
+  RankOpOriginScene,
+  RankVoSubtitleBar,
+} from "./ranking/RankOpEdScenes";
+export { OssRankVideoShell, type OssRankVideoShellProps } from "./ranking/OssRankVideoShell";

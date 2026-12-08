@@ -171,6 +171,28 @@
       "extensible": true,
       "rule": "动作和道具可随时按选题扩展，生成时锁定 generationPrompt.dna、baseSeed(20261136) 及 negativeSingle/negativeGrid，仅替换动作/表情/道具描述即可保持大肥鱼主体一致。",
       "outputDir": "assets/characters/dafeiyu-chibi/sprites/"
+    },
+    "aboutmePets": {
+      "sourceRepo": "hunmer/aboutme-pets",
+      "fetcherScript": "tools/sprite_pack/fetch_aboutme_pets.py",
+      "publicDir": "public/pets",
+      "manifest": "public/pets/manifest.json",
+      "avatar": "public/pets/avatar.webp",
+      "defaultActions": [
+        "wave",
+        "mutter",
+        "detective",
+        "dance",
+        "shock",
+        "conductor",
+        "coding",
+        "cheer",
+        "celebrate",
+        "bubble",
+        "curtsy",
+        "idle"
+      ],
+      "placementRule": "仅在 OP / 过场转场 / 结尾复盘 / 多比例封面出现，严禁叠加在主榜计分栏或附页项目列表上。"
     }
   }
 }

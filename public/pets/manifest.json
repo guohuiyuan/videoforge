@@ -1,0 +1,134 @@
+{
+  "wave": {
+    "pack": "dsh",
+    "name": "点击回应-元气挥手",
+    "file": "pets/wave.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "mutter": {
+    "pack": "dsh",
+    "name": "碎碎念-对屏碎碎念",
+    "file": "pets/mutter.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "detective": {
+    "pack": "dsh1",
+    "name": "换装侦探服思考",
+    "file": "pets/detective.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 23,
+    "frameCount": 180,
+    "fps": 12
+  },
+  "dance": {
+    "pack": "dsh",
+    "name": "轻快摇摆舞",
+    "file": "pets/dance.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "shock": {
+    "pack": "dsh1",
+    "name": "惊讶下巴掉",
+    "file": "pets/shock.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 23,
+    "frameCount": 180,
+    "fps": 12
+  },
+  "conductor": {
+    "pack": "dsh1",
+    "name": "交响乐指挥",
+    "file": "pets/conductor.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 23,
+    "frameCount": 180,
+    "fps": 12
+  },
+  "coding": {
+    "pack": "dsh",
+    "name": "写代码",
+    "file": "pets/coding.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "cheer": {
+    "pack": "dsh1",
+    "name": "举荧光棒应援",
+    "file": "pets/cheer.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 23,
+    "frameCount": 180,
+    "fps": 12
+  },
+  "celebrate": {
+    "pack": "dsh",
+    "name": "工作状态-雀跃庆祝",
+    "file": "pets/celebrate.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "bubble": {
+    "pack": "dsh",
+    "name": "鲸鱼吐泡泡特效",
+    "file": "pets/bubble.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "curtsy": {
+    "pack": "dsh",
+    "name": "女仆屈膝礼仪",
+    "file": "pets/curtsy.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  },
+  "idle": {
+    "pack": "dsh",
+    "name": "待机呼吸休闲",
+    "file": "pets/idle.webp",
+    "frameWidth": 640,
+    "frameHeight": 360,
+    "columns": 8,
+    "rows": 15,
+    "frameCount": 120,
+    "fps": 12
+  }
+}

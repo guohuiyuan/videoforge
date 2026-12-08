@@ -1,15 +1,15 @@
 ---
 name: cap-characters
-description: "VideoForge 原子能力 4：统一管理三种可自由替换的主角形态——① 2D Q版 24槽位半身贴图库 + QQ秀情绪路由；② 2D 可扩展全身立绘；③ 纯 Three.js 3D 像素大肥鱼（支持 30fps 音频口型同步与 3D 演播室）。"
-display_name: "能力 · 2D贴图 / 全身立绘 / 3D像素角色"
-version: 1.0.0
+description: "VideoForge 原子能力 4：统一管理四种可自由替换的主角形态——① 2D Q版 24槽位半身贴图库 + QQ秀情绪路由；② 2D 可扩展全身立绘；③ 纯 Three.js 3D 像素大肥鱼（支持 30fps 音频口型同步与 3D 演播室）；④ hunmer/aboutme-pets 透明 WebP 动态精灵表看板娘（12 组连贯动作，开箱即用）。"
+display_name: "能力 · 2D贴图 / 全身立绘 / 3D像素 / aboutme-pets动态桌宠"
+version: 1.1.0
 license: AGPL-3.0
-tags: [capability, character, sprite, fullbody, threejs, voxel, lip-sync]
+tags: [capability, character, sprite, fullbody, threejs, voxel, lip-sync, aboutme-pets, dafeiyu]
 ---
 
-# cap-characters · 三形态角色资产与组件库
+# cap-characters · 四形态角色资产与组件库
 
-根据视频风格自由选择或混搭以下三种角色形态，无需重造角色工具链：
+根据视频风格自由选择或混搭以下四种角色形态，无需重造角色工具链：
 
 ## 形态 A：2D Q 版半身贴图库（24 槽位 + QQ 秀情绪路由）
 适用：`vf-vertical`（01 竖屏信息图）、`vf-essay`（02 横屏方格纸）。
@@ -45,3 +45,30 @@ import lipSync from "./lipSync.json";
 <VoxelDaFeiYuCanvas pose="thinking" globalFrame={220} facing="left" floatProp="question" noEntrance />
 ```
 支持 7 种动作：`thinking` / `explain` / `point` / `shock` / `clap` / `celebrate` / `wave`。
+
+## 形态 D：`hunmer/aboutme-pets` 透明 WebP 动态精灵表看板娘（大肥鱼桌宠）
+适用：`vf-oss-rank`（06 大肥鱼开源榜），也可自由混搭进任意 OP、章节过场、片尾互动或多比例封面！
+已预置 12 组精选透明动画精灵表 + `avatar.webp` 在 `public/pets/`（`wave` / `mutter` / `detective` / `dance` / `shock` / `conductor` / `coding` / `cheer` / `celebrate` / `bubble` / `curtsy` / `idle`），支持随时从 GitHub 仓库拉取或扩展更多动作：
+
+```powershell
+# 查看远程动作包全部动作（dsh / dsh1 等）
+python tools/sprite_pack/fetch_aboutme_pets.py --list-pack dsh1
+
+# 一键拉取/补齐默认 12 组动作并生成标准 manifest.json（自动兼容 dsh 小写与 dsh1 PascalCase 字段）
+python tools/sprite_pack/fetch_aboutme_pets.py --out-dir public/pets
+
+# 追加新动作（格式：slug:pack:中文动作名）
+python tools/sprite_pack/fetch_aboutme_pets.py --add coffee:dsh:喝咖啡摸鱼
+```
+
+Remotion 组件（基于 `<Img>` + 确定性 `translate3d`，零闪烁且原生支持 `<Still>` 定帧）：
+```tsx
+import { AboutmePetSprite, DafeiyuPet } from "../../core";
+
+// 动态播放在过场 / OP / ED（严禁挡住高密度计分栏或核心数据表）
+<DafeiyuPet action="detective" width={1040} bob />
+
+// 静态封面定帧（在 <Still> 中传 stillFrame 锁定最佳动作帧）
+<AboutmePetSprite action="cheer" width={920} stillFrame={18} />
+```
+> **素材来源与鸣谢**：透明动态桌宠素材来自开源仓库 `hunmer/aboutme-pets`，片尾与发布简介请规范标注 `hunmer/aboutme-pets`（发国内严审平台时仅写仓库名、不贴 `github.com` 网址）。

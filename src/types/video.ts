@@ -8,7 +8,8 @@ export type VideoRecipeId =
   | "sprite-horizontal"
   | "know-explainer"
   | "rec-screencast"
-  | "voxel-3d";
+  | "voxel-3d"
+  | "oss-rank";
 
 export type MotionPreset =
   | "pop_in"
