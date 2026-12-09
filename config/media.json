@@ -114,6 +114,50 @@
       "stylePrefix": "cute moe anime illustration, soft cel shading, clean dark lineart"
     }
   },
+  "sunburstImage": {
+    "provider": "narra-image",
+    "baseUrlEnv": "NARRA_BASE_URL",
+    "defaultBaseUrl": "https://draw.aliya.moe",
+    "cookieEnv": "NARRA_SESSION_COOKIE",
+    "cliScript": "tools/sunburst_image.py",
+    "defaultModel": "gpt-image-2.6-sunburst",
+    "fallbackModel": "gpt-image-2.5-sunburst",
+    "aspectRatios": ["9:16", "16:9", "1:1"],
+    "note": "支持文生图与多图垫图；若图生图审核抖动或需100%锁定官方人设，优先文生图出纯净场景再与超清原图合成基准图。"
+  },
+  "minimaxH3": {
+    "provider": "minimax-h3-codecopsd",
+    "endpointEnvs": ["MINIMAX_H3_A_URL", "MINIMAX_H3_B_URL", "MINIMAX_H3_ENDPOINTS"],
+    "cliScript": "tools/minimax_h3.py",
+    "defaultApi": "/run_video_1",
+    "teacherApi": "/run_video",
+    "fps": 24,
+    "concurrencyPerWorker": 1,
+    "defaultWorkers": 2,
+    "validFrames": [56, 73, 90, 124, 158, 243, 362],
+    "sizesHeightByWidth": {
+      "portrait_9x16": "832 x 480",
+      "landscape_16x9": "480 x 832",
+      "portrait_compact": "736 x 416",
+      "landscape_compact": "416 x 736",
+      "landscape_hd": "576 x 1024",
+      "landscape_hires": "768 x 1344"
+    },
+    "defaults": {
+      "size": "832 x 480",
+      "frames": 56,
+      "strategy": "priority",
+      "videoDrop": 0.9,
+      "videoMotion": 5.0,
+      "videoResidual": 1.0,
+      "pictureMotion": 4.0,
+      "pictureResidual": 1.5,
+      "vlm": "threshold",
+      "vlmScale": 0.25,
+      "audio": false
+    },
+    "note": "需 gradio_client>=2.0（适配服务端 Gradio 6 /gradio_api）；批量分镜必须通过 batch 命令分发到双卡串行队列。"
+  },
   "character": {
     "protagonist": "dafeiyu-chibi",
     "name": "蓝色大肥鱼 (萌版 v5)",

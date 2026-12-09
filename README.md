@@ -21,6 +21,7 @@ videoforge/
 │   ├── cap-publish-compliance/       #    [能力5] 4 比例封面 + 全平台合规红线机检 + Faststart 封装
 │   ├── cap-oss-scout/                #    [能力6] GitHub 列表一键算分 + B站评论区挖掘 + 图标抓取 + 300-3200Hz 句间精剪
 │   ├── cap-media-scout/              #    [能力7] guohuiyuan/media-scout 12站素材检索 × Captae MCP 下载/听写/切片闭环
+│   ├── cap-aigc-media/               #    [能力8] Sunburst 生图 (gpt-image-2.6-sunburst) × MiniMax-H3 双卡视频动作迁移
 │   ├── vf-vertical/                  #    [01 竖屏信息图] 竖屏大肥鱼强动效信息图（9:16）
 │   ├── vf-essay/                     #    [02 横屏方格纸] 横屏卡普迪姆复古方格纸（16:9）
 │   ├── vf-know/                      #    [03 无边框科普] 无边框 OneTake 高密度科普（16:9）
@@ -30,6 +31,8 @@ videoforge/
 │
 ├── tools/                            # 🛠️ 统一 Python 媒体工具箱（零重型依赖，标准库 + FFmpeg）
 │   ├── latent_media.py               #    配音与文生图统一底层 CLI
+│   ├── sunburst_image.py             #    Sunburst / Narra-Image 生图 CLI（gpt-image-2.6-sunburst，文生图/垫图/批量）
+│   ├── minimax_h3.py                 #    MiniMax-H3 双卡视频生成 CLI（CodecOPSD Student /run_video_1，双卡并发队列）
 │   ├── tts_pipeline.py               #    一键配音 + -16 LUFS + timeline.json + 主轨拼接 + 30fps lipSync.json
 │   ├── generate_sfx.py               #    程序化合成 10 个标准短音效 WAV
 │   ├── bgm.py & musicdl.py           #    BGM 拉取（内置预设 / 自定义曲目 / go-music-dl 搜索）

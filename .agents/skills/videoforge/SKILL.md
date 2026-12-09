@@ -1,6 +1,6 @@
 ---
 name: videoforge
-description: "VideoForge 视频工坊总控导演 Skill：统一调度 7 个共享原子能力（配音口型、BGM/防撞车音效、四形态2D/3D/桌宠角色、OneTake/Three.js/周榜动效、GitHub列表一键算分与句间精剪、Media Scout多源搜素×Captae下载听写、多比例封面与合规交付）与 6 类成熟视频配方，支持按一句话需求直接套配方或自由混搭任意积木。"
+description: "VideoForge 视频工坊总控导演 Skill：统一调度 8 个共享原子能力（配音口型、BGM/防撞车音效、四形态2D/3D/桌宠角色、OneTake/Three.js/周榜动效、GitHub列表一键算分与句间精剪、Media Scout多源搜素×Captae下载听写、Sunburst生图×MiniMax-H3双卡视频动作迁移、多比例封面与合规交付）与 6 类成熟视频配方，支持按一句话需求直接套配方或自由混搭任意积木。"
 display_name: "VideoForge · 可组装 AI 视频总控导演"
 version: 1.2.0
 license: AGPL-3.0
@@ -43,6 +43,8 @@ tags: [videoforge, remotion, threejs, ffmpeg, video-router, skills, composable]
   → `cap-media-scout`（`tools/media_scout/media_scout.py search ... --json` 拿 `captae_url` → `captae.download` / `captae.share_video`）
 - *“把 `aboutme-pets` 动效大肥鱼放进 `vf-know` 科普过场里，顺便用评论区挖掘抓观众痛点”*
   → `OneTakeGround` + `DafeiyuPet` + `tools/oss_scout/bilibili_comments.py`
+- *“用大肥鱼形象复刻一条爆款口播/名场面短视频，还原动作表情并配上 `voice-120` 配音”*
+  → `cap-aigc-media`（`tools/sunburst_image.py` 场景/基准图 + `tools/minimax_h3.py batch` 双卡动作迁移）+ `cap-voice-lipsync`（`tools/tts_pipeline.py --voice voice-120`）+ Remotion / Hypit 包装合成
 
 ---
 

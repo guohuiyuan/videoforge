@@ -8,6 +8,7 @@
 - **角色组件**：优先从 `src/core` 组合 `CharacterSprite`（2D Q版）、`FullBodyDafeiyu`（2D 全身）、`VoxelDaFeiYuStudio` / `VoxelDaFeiYuCanvas`（Three.js 3D 像素）或 `AboutmePetSprite` / `DafeiyuPet`（`hunmer/aboutme-pets` 透明 WebP 动态精灵表，工具 `tools/sprite_pack/fetch_aboutme_pets.py`）。
 - **开源榜一键算分与句间精剪**：给 GitHub 仓库列表获取完整排行榜数据、评论区挖掘、图标抓取与 `300–3200Hz` 人声谷点句间精剪，统一调用 `tools/oss_scout/`（主入口 `build_oss_rank_data.py`，见 `cap-oss-scout`）。
 - **多源素材搜索与下载入库**：搜 12 站视频/透明 PNG/动图/音效统一调用 `tools/media_scout/media_scout.py`（源自 `guohuiyuan/media-scout`），拿到 `captae_url` 后统一交给 **`captae` MCP**（`library_query` / `download` / `share_video` / `search_cues` / `trim`），见 `cap-media-scout`。
+- **AI 生图（Sunburst）与双卡视频生成（MiniMax-H3）**：高质量场景/基准图统一调用 `tools/sunburst_image.py`（默认 `gpt-image-2.6-sunburst`），图生视频/动作迁移批量分镜统一调用 `tools/minimax_h3.py`（双卡并发串行队列，`/run_video_1` Student），严禁在代码或日志中硬编码私有地址或会话 Cookie，见 `cap-aigc-media`。
 - **动效数学**：统一从 `src/lib/motion.ts` 导入，不要在单个视频文件里重复定义 `clamp` / `lerp` / `springAt` / `easeOutBack`。
 
 ## 2. 双层 Skill 调度规则
