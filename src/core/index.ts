@@ -120,4 +120,4 @@ export {
   RankOpOriginScene,
   RankVoSubtitleBar,
 } from "./ranking/RankOpEdScenes";
-export { OssRankVideoShell, type OssRankVideoShellProps } from "./ranking/OssRankVideoShell";
+export { OssRankRoot, OssRankVideoShell, type OssRankVideoShellProps } from "./ranking/OssRankVideoShell";

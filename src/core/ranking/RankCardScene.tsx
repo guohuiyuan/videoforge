@@ -576,7 +576,7 @@ export const RankCardScene: React.FC<RankCardSceneProps> = ({
                   flexShrink: 0,
                 }}
               >
-                最高播投稿
+                采样专题
               </span>
               <span style={{ color: Z.inkDark, fontWeight: 900, flexShrink: 0 }}>
                 {item.bili.author}

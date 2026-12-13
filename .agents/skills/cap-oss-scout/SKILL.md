@@ -93,3 +93,5 @@ python tools/oss_scout/sentence_cut.py `
   --anchors work/<topic>/clip_anchors.json
 ```
 自动完成周榜阶梯时长对齐（尾段 ~22s / 中段 ~25.5s / TOP 3 ~30s）、`300–3200Hz` 人声谷点停顿吸附（绝不半句截断）、竖屏模糊补边 16:9、`-16 LUFS` 统一与平滑淡入淡出，并回写精确 `clipSec`。
+
+已有人工复核的切点时，追加 `--reviewed-bounds work/<topic>/reviewed_bounds.json`。例如 `{"7": [12.36, 37.0]}` 指定第 7 名的起止秒数。该项直接校验边界并对齐到 30 fps，跳过自动找停顿。其余名次仍按原流程处理。重新剪辑会覆盖同名片段，已做遮挡的素材请使用独立输出目录。

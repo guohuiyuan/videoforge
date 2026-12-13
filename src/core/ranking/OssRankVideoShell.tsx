@@ -1,7 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Composition, Sequence, Still, staticFile } from "remotion";
 import { clamp01 } from "../../lib/motion";
 import { SfxTrack } from "../audio/SfxTrack";
+import { OssRankCover, type OssRankCoverProps } from "../covers/OssRankCover";
 import { AppendixPageScene } from "./AppendixPageScene";
 import { RankCardScene } from "./RankCardScene";
 import {
@@ -27,14 +28,16 @@ function findSceneAt(scenes: OssRankSceneSegment[], globalFrame: number): OssRan
   return undefined;
 }
 
-export interface OssRankVideoShellProps {
+export type OssRankVideoShellProps = {
   dataset: OssRankDataset;
   plan: OssRankTimelinePlan;
-  /** Resolve a VO beat into its public/ relative path (default: `audio/vo/${beat.stem}.mp3`) */
+  voDir?: string;
+  /** Custom resolver takes precedence over voDir. */
   resolveVoSrc?: (beat: OssRankVoBeat) => string;
   speakerName?: string;
   edCtaText?: string;
-}
+  footerText?: string;
+};
 
 /**
  * Turnkey composition shell for 《大肥鱼开源榜》(vf-oss-rank):
@@ -46,9 +49,11 @@ export interface OssRankVideoShellProps {
 export const OssRankVideoShell: React.FC<OssRankVideoShellProps> = ({
   dataset,
   plan,
-  resolveVoSrc = (b) => `audio/vo/${b.stem}.mp3`,
+  voDir = "audio/vo",
+  resolveVoSrc = (b) => `${voDir}/${b.stem}.mp3`,
   speakerName = "大肥鱼",
   edCtaText,
+  footerText,
 }) => {
   const totalAppendixPages = dataset.appendixPages.length;
 
@@ -62,7 +67,7 @@ export const OssRankVideoShell: React.FC<OssRankVideoShellProps> = ({
           durationInFrames={seg.durationFrames}
         >
           {seg.kind === "op_disclaimer" && (
-            <RankOpDisclaimerScene durationFrames={seg.durationFrames} />
+            <RankOpDisclaimerScene durationFrames={seg.durationFrames} dataset={dataset} />
           )}
           {seg.kind === "op_origin" && (
             <RankOpOriginScene
@@ -124,6 +129,11 @@ export const OssRankVideoShell: React.FC<OssRankVideoShellProps> = ({
               speakerName={speakerName}
             />
           )}
+          {footerText && seg.kind !== "rank_item" && (
+            <div style={{ position: "absolute", right: 18, bottom: 6, fontFamily: "Microsoft YaHei", fontSize: 15, color: "#C9EEF4" }}>
+              {footerText}
+            </div>
+          )}
         </Sequence>
       ))}
 
@@ -144,19 +154,8 @@ export const OssRankVideoShell: React.FC<OssRankVideoShellProps> = ({
               const fadeOut = clamp01((span.durationFrames - localFrame) / 22);
               const active = findSceneAt(plan.scenes, globalFrame);
 
-              let target = 0.24;
-              if (active?.kind === "rank_item") {
-                target = 0;
-              } else if (
-                active?.kind === "op_origin" ||
-                active?.kind === "op_formula" ||
-                active?.kind === "interstitial" ||
-                active?.kind === "ed_outro"
-              ) {
-                target = 0.135;
-              } else {
-                target = 0.25;
-              }
+              if (active?.kind === "rank_item") return 0;
+              const target = active && "voBeat" in active ? 0.135 : 0.25;
               return target * fadeIn * fadeOut;
             }}
           />
@@ -167,3 +166,23 @@ export const OssRankVideoShell: React.FC<OssRankVideoShellProps> = ({
     </AbsoluteFill>
   );
 };
+
+const coverSizes = [
+  ["16x9", 1920, 1080], ["4x3", 1440, 1080],
+  ["3x4", 1080, 1440], ["9x16", 1080, 1920],
+] as const;
+
+/** Register the 30 fps episode and four covers. Keep defaultProps serializable for preflight. */
+export const OssRankRoot: React.FC<Omit<OssRankVideoShellProps, "resolveVoSrc"> & {
+  id: string;
+  cover: Omit<OssRankCoverProps, "ratio">;
+}> = ({ id, cover, ...props }) => (
+  <>
+    <Composition id={id} component={OssRankVideoShell} defaultProps={props}
+      durationInFrames={props.plan.totalFrames} fps={30} width={1920} height={1080} />
+    {coverSizes.map(([ratio, width, height]) => (
+      <Still key={ratio} id={`${id}Cover${ratio}`} component={OssRankCover}
+        width={width} height={height} defaultProps={{ ...cover, ratio }} />
+    ))}
+  </>
+);

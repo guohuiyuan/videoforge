@@ -129,10 +129,9 @@ python tools/compliance_check.py work/<topic>/dafeiyu_vo.txt out/<CompId>/publis
 ## 三、最小 Remotion 组装示例（直接复用 `src/core`）
 
 ```tsx
-import React, { useMemo } from "react";
+import { registerRoot } from "remotion";
 import {
-  OssRankCover,
-  OssRankVideoShell,
+  OssRankRoot,
   buildOssRankTimeline,
   type OssRankDataset,
   type OssRankVoBeat,
@@ -164,19 +163,27 @@ export function getEpisodePlan() {
   });
 }
 
-export const DemoOssRankVideo: React.FC = () => {
-  const plan = useMemo(() => getEpisodePlan(), []);
-  return (
-    <OssRankVideoShell
-      dataset={DATASET}
-      plan={plan}
-      resolveVoSrc={(b) => `audio/demo/vo/${b.stem}.mp3`}
-    />
-  );
+const coverProps = {
+  headlineTop: "开源截图工具",
+  headlineAccent: "长截图怎么截？",
+  subtitle: "滚动截图、标注与文字识别",
+  hookPills: [`${DATASET.mainRank.length} 款主榜`, "公开热度"],
+  projectTags: DATASET.mainRank.slice(0, 4).map(item => item.name),
 };
+
+const plan = getEpisodePlan();
+const DemoRoot = () => (
+  <OssRankRoot id="DemoOssRank" dataset={DATASET} plan={plan}
+    voDir="audio/demo/vo" cover={coverProps} footerText="AI 配音" />
+);
+registerRoot(DemoRoot);
 ```
 
----
+`OssRankRoot` 同时注册 30 fps 主片和四比例封面。`voDir` 使用相对 `public/` 的路径。可选的 `footerText` 会自动避开主榜演示。只需要嵌入主片时可单独使用 `OssRankVideoShell`。
+
+标题、封面和首屏要直接写清工具用途。可在榜单数据中设置 `openingTitle`，如“怎么下载视频、整理素材？”，并用 `mission` 说明具体操作，如“粘贴链接下载视频、搜字幕、剪片段”。未设置 `openingTitle` 时沿用默认观看说明。
+
+主片的 `defaultProps.plan` 就是实际渲染的时间轴。预检和章节导出从 Remotion 的 `getCompositions()` 读取它，避免手写第二份分组、配乐和起止帧。未核实的候选如需保留，可用 `candidate_observation` 单列在不计分附页，写明原因。
 
 ## 四、自由混搭提示（Lego 扩展）
 - 想把 `vf-oss-rank` 里的 **大肥鱼动态桌宠（`DafeiyuPet`）** 用到 `vf-know` 科普或 `vf-vertical` 竖屏信息图里？直接 `import { DafeiyuPet } from "../../core";` 即可！

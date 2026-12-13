@@ -7,7 +7,7 @@ const FONT_UI =
   '"Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif';
 const FONT_NUM = '"Arial Rounded MT Bold", "Segoe UI", sans-serif';
 
-export interface OssRankCoverProps {
+export type OssRankCoverProps = {
   ratio: CoverRatio;
   /** Top-left badge text, e.g. "大肥鱼开源榜 #01" */
   badge?: string;
@@ -25,7 +25,7 @@ export interface OssRankCoverProps {
   projectTags: string[];
   /** Public relative path to mascot avatar/pose image (default: "pets/avatar.webp") */
   mascotSrc?: string;
-}
+};
 
 /**
  * Multi-ratio (16:9 / 4:3 / 3:4 / 9:16) Deep-Teal Zhoukan Cover for 《大肥鱼开源榜》.
@@ -179,7 +179,7 @@ export const OssRankCover: React.FC<OssRankCoverProps> = ({
         <Img
           src={staticFile(mascotSrc)}
           style={{
-            height: isVertical ? (ratio === "9x16" ? 760 : 580) : ratio === "4x3" ? 720 : 880,
+            height: isVertical ? (ratio === "9x16" ? 1160 : 730) : ratio === "4x3" ? 720 : 880,
             width: "auto",
             filter: "drop-shadow(0 18px 36px rgba(0, 0, 0, 0.4))",
           }}

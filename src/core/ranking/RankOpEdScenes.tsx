@@ -70,7 +70,7 @@ export const RankVoSubtitleBar: React.FC<{
 };
 
 /** OP Scene 1: Authentic Zhoukan Deep-Teal Unofficial Disclaimer */
-export const RankOpDisclaimerScene: React.FC<{ durationFrames: number }> = ({ durationFrames }) => {
+export const RankOpDisclaimerScene: React.FC<{ durationFrames: number; dataset?: OssRankDataset }> = ({ durationFrames, dataset }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -98,7 +98,7 @@ export const RankOpDisclaimerScene: React.FC<{ durationFrames: number }> = ({ du
           textShadow: "0 5px 16px rgba(0,0,0,0.28)",
         }}
       >
-        注意事项 - 观看前请仔细阅读
+        {dataset?.openingTitle ?? "注意事项 - 观看前请仔细阅读"}
       </div>
 
       <div
@@ -114,12 +114,15 @@ export const RankOpDisclaimerScene: React.FC<{ durationFrames: number }> = ({ du
           transform: `translateY(${lerp(26, 0, bodyIn)}px)`,
         }}
       >
+        {dataset?.openingTitle && (
+          <div style={{ marginBottom: 34, color: "#FFE066", fontWeight: 900 }}>{dataset.mission}</div>
+        )}
         <div style={{ marginBottom: 34, color: "#D9F7FF" }}>
           本榜单仅收纳 <span style={{ color: "#FFE066", fontWeight: 900 }}>GitHub 开源</span> 且在 B 站有专题视频的同类软件
         </div>
         <div>本视频内容、数据为个人公开统计</div>
         <div>双维度算法与各项倍率完全透明公开</div>
-        <div style={{ color: "#B8ECFA" }}>无视频开源遗珠与闭源标杆置于片尾附页 · 不计分</div>
+        <div style={{ color: "#B8ECFA" }}>待核实候选与闭源对照置于片尾附页 · 不计分</div>
       </div>
 
       <div
@@ -141,7 +144,7 @@ export const RankOpDisclaimerScene: React.FC<{ durationFrames: number }> = ({ du
       </div>
 
       <div style={{ position: "absolute", bottom: 44, left: 0, right: 0, textAlign: "center", fontSize: 24, color: "rgba(255,255,255,0.68)" }}>
-        致敬经典《周刊哔哩哔哩排行榜》 · 视频切片均为合理引用并标注原作者与 BV 号
+        致敬经典《周刊哔哩哔哩排行榜》 · 演示节选用于介绍，并标注原作者与 BV 号
       </div>
     </AbsoluteFill>
   );
@@ -298,7 +301,7 @@ export const RankOpOriginScene: React.FC<{
         </div>
         {appendixCount > 0 && (
           <div style={{ background: "rgba(6, 44, 58, 0.78)", border: "2px solid #56E3FF", borderRadius: 14, padding: "10px 22px", fontSize: 24, fontWeight: 800 }}>
-            附页观察：<span style={{ color: "#56E3FF", fontSize: 32, fontFamily: FONT_NUM }}>{appendixCount}</span> 款遗珠与闭源标杆
+            附页观察：<span style={{ color: "#56E3FF", fontSize: 32, fontFamily: FONT_NUM }}>{appendixCount}</span> 款候选与对照
           </div>
         )}
       </div>
@@ -321,9 +324,9 @@ export const RankOpOriginScene: React.FC<{
           ✦ 本期榜单生成流程
         </div>
         {[
-          ["01", "锁定领域开源库", "原视频种子 + 评论区热推 + GitHub 高星"],
-          ["02", "抓 B 站最高播专题", "单项目评测优先，排除多软件大杂烩"],
-          ["03", "双维透明算分", "无视频遗珠 & 闭源标杆收进片尾附页"],
+          ["01", "锁定领域开源库", "原视频种子 + 评论核对 + 同类搜库"],
+          ["02", "核实 B 站高播专题", "检索范围内择高播放，排除同名误匹配"],
+          ["03", "双维透明算分", "待核实候选 & 闭源对照收进片尾附页"],
         ].map(([num, h, d]) => (
           <div key={num} style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
             <span
@@ -465,7 +468,7 @@ export const RankOpFormulaScene: React.FC<{
           🔍 为什么加入修正G 与 修正A？
         </div>
         <div style={{ fontSize: 20, fontWeight: 700, color: ZHOUKAN_TOKENS.inkBrown, lineHeight: 1.56 }}>
-          防止老牌万星项目或百万播视频单维碾压，让 <strong style={{ color: "#0C6F8B" }}>高收藏、高投币的国产新秀</strong> 也能靠真实口碑实现黑马逆袭！
+          降低星数或播放量单一规模对排序的影响。<strong style={{ color: "#0C6F8B" }}>互动数据不等于满意度</strong>，本榜也不代表性能与质量高低。
         </div>
         <div style={{ marginTop: 12, fontSize: 18, fontWeight: 900, color: "#059669" }}>
           ✦ 右侧焦糖计分栏实时标出真实倍率
@@ -502,9 +505,7 @@ export const RankEdOutroScene: React.FC<{
   const t = frame / fps;
   const durSec = durationFrames / fps;
   const top3 = dataset.mainRank.slice(0, 3);
-  const ossAppendixCount = dataset.appendixPages
-    .filter((p) => p.kind === "oss_no_video")
-    .reduce((s, p) => s + p.items.length, 0);
+  const appendixCount = dataset.appendixPages.reduce((sum, page) => sum + page.items.length, 0);
   const petAction = t < 5.0 ? "curtsy" : "wave";
 
   return (
@@ -569,7 +570,7 @@ export const RankEdOutroScene: React.FC<{
                   {item.scores.total.toLocaleString("en-US")} pts
                 </div>
                 <div style={{ fontSize: 18, color: item.rank === 1 ? "#0C6F8B" : "#BCEFFF", fontFamily: FONT_MONO }}>
-                  B站最高播：{item.bili.bvid}
+                  采样专题：{item.bili.bvid}
                 </div>
               </div>
             </div>
@@ -592,7 +593,7 @@ export const RankEdOutroScene: React.FC<{
         </div>
 
         <div style={{ marginTop: 18, fontSize: 21, color: "#D4F7FF" }}>
-          全部 {dataset.mainRank.length} 款主榜{ossAppendixCount > 0 ? ` + ${ossAppendixCount} 款附页` : ""}开源项目仓库名见简介 / 置顶评论 · 看板娘素材：hunmer/aboutme-pets
+          全部 {dataset.mainRank.length} 款主榜{appendixCount > 0 ? ` + ${appendixCount} 款附页` : ""}名单见简介 / 置顶评论 · 看板娘素材：hunmer/aboutme-pets
         </div>
       </div>
 

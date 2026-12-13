@@ -31,6 +31,7 @@ export const AppendixPageScene: React.FC<AppendixPageSceneProps> = ({
   const { fps } = useVideoConfig();
   const t = frame / fps;
   const isClosed = page.kind === "closed_source";
+  const isObservation = page.kind === "candidate_observation";
   const progress = Math.min(1, frame / Math.max(1, durationFrames));
 
   return (
@@ -134,24 +135,20 @@ export const AppendixPageScene: React.FC<AppendixPageSceneProps> = ({
                     style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 16 }}
                   />
                 ) : (
-                  <svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke={isClosed ? "#E59010" : "#1AB5DC"} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M6 2v14a2 2 0 0 0 2 2h14" />
-                    <path d="M18 22V8a2 2 0 0 0-2-2H2" />
-                    <circle cx="12" cy="12" r="2.6" fill={isClosed ? "#F5A623" : "#23C9EC"} />
-                  </svg>
+                  <div style={{ textAlign: "center", fontSize: 20, fontWeight: 800, color: "#6D665C", lineHeight: 1.5 }}>图标<br />未核实</div>
                 )}
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 12, flexWrap: "nowrap", paddingRight: 10 }}>
-                  <span style={{ fontSize: 36, fontWeight: 900, color: ZHOUKAN_TOKENS.inkDark, whiteSpace: "nowrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 10, flexWrap: "wrap", paddingRight: 10 }}>
+                  <span style={{ fontSize: 32, fontWeight: 900, color: ZHOUKAN_TOKENS.inkDark, whiteSpace: "nowrap" }}>
                     {it.name}
                   </span>
                   <span
                     style={{
                       background: isClosed ? ZHOUKAN_TOKENS.peachPill : ZHOUKAN_TOKENS.biliCyan,
                       color: isClosed ? ZHOUKAN_TOKENS.inkBrown : "#FFFFFF",
-                      fontSize: 19,
+                      fontSize: 17,
                       fontWeight: 900,
                       padding: "5px 15px",
                       borderRadius: 10,
@@ -246,7 +243,7 @@ export const AppendixPageScene: React.FC<AppendixPageSceneProps> = ({
                     color: "#FFFFFF",
                   }}
                 >
-                  {isClosed ? "闭源" : "遗珠"}
+                  {isClosed ? "闭源" : isObservation ? "观察" : "遗珠"}
                 </div>
               </div>
             </div>

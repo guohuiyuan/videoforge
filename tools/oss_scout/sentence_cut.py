@@ -2,8 +2,8 @@
 """
 VideoForge · cap-oss-scout · Zhoukan-Rhythm Sentence-Pause Highlight Cutter
 Cuts raw source videos for every item in `ranked_data.json` into 1280x720 30fps
-`-16 LUFS` clips whose start & end ALWAYS snap to inter-sentence pauses (never
-cutting mid-sentence):
+`-16 LUFS` clips. Ranks with --reviewed-bounds use the supplied start/end
+seconds directly. Other ranks use automatic pause detection:
   1. Adaptive FFmpeg `silencedetect` pass (-34dB -> -28dB -> -23dB)
   2. Automatic 300–3200Hz vocal-band 50ms RMS energy valley detection fallback
      whenever background music prevents silence from dropping below -23dB
@@ -169,6 +169,7 @@ def main() -> None:
     parser.add_argument("--out-dir", required=True, help="Output directory for clips (under public/)")
     parser.add_argument("--rel-prefix", required=True, help="Relative staticFile prefix (e.g. clips/snipaste)")
     parser.add_argument("--anchors", default="", help="Optional JSON mapping rank (str) -> [anchorSec, targetDurSec]")
+    parser.add_argument("--reviewed-bounds", default="", help="Optional transcript-reviewed rank -> [startSec, endSec], overriding automatic pause cuts")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
 
@@ -176,6 +177,7 @@ def main() -> None:
     data = json.loads(data_path.read_text(encoding="utf-8"))
     raw_map = json.loads(Path(args.raw_map).read_text(encoding="utf-8"))
     anchors = json.loads(Path(args.anchors).read_text(encoding="utf-8")) if args.anchors else {}
+    reviewed_bounds = json.loads(Path(args.reviewed_bounds).read_text(encoding="utf-8")) if args.reviewed_bounds else {}
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -185,15 +187,24 @@ def main() -> None:
         rank = int(item["rank"])
         src = Path(raw_map[str(rank)]["file"])
         total_dur, w, h, has_audio = probe_video_info(src)
-        if str(rank) in anchors:
-            anchor_s, target_dur = float(anchors[str(rank)][0]), float(anchors[str(rank)][1])
+        if str(rank) in reviewed_bounds:
+            reviewed_start, reviewed_end = map(float, reviewed_bounds[str(rank)])
+            if not 0 <= reviewed_start < reviewed_end <= total_dur:
+                raise ValueError(f"Invalid reviewed bounds for rank {rank}: {reviewed_bounds[str(rank)]}")
+            ss = round(reviewed_start * 30) / 30
+            dur = round((reviewed_end - ss) * 30) / 30
+            if dur <= 0:
+                raise ValueError(f"Reviewed cut for rank {rank} is empty at 30 fps")
+            mode = "transcript-reviewed"
         else:
-            target_dur = float(item.get("clipSec") or default_zhoukan_duration(rank))
-            anchor_s = min(max(6.0, total_dur * 0.22), max(0.0, total_dur - target_dur - 1.0))
-
-        ss, dur, mode = snap_to_pauses(src, anchor_s, target_dur, total_dur) if has_audio else (
-            round(anchor_s, 2), round(min(target_dur, max(1.0, total_dur - anchor_s)), 2), "silent-video"
-        )
+            if str(rank) in anchors:
+                anchor_s, target_dur = map(float, anchors[str(rank)][:2])
+            else:
+                target_dur = float(item.get("clipSec") or default_zhoukan_duration(rank))
+                anchor_s = min(max(6.0, total_dur * 0.22), max(0.0, total_dur - target_dur - 1.0))
+            ss, dur, mode = snap_to_pauses(src, anchor_s, target_dur, total_dur) if has_audio else (
+                round(anchor_s, 2), round(min(target_dur, max(1.0, total_dur - anchor_s)), 2), "silent-video"
+            )
 
         slug = re.sub(r"[^a-zA-Z0-9]+", "_", (item.get("id") or item["name"]).lower()).strip("_")
         fname = f"rank_{rank:02d}_{slug}.mp4"

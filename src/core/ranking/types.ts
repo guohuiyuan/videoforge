@@ -72,7 +72,7 @@ export interface OssAppendixItem {
 export interface OssAppendixPage {
   pageTitle: string;
   subtitle: string;
-  kind: "oss_no_video" | "closed_source";
+  kind: "oss_no_video" | "closed_source" | "candidate_observation";
   items: OssAppendixItem[];
 }
 
@@ -86,6 +86,7 @@ export interface OssRankVoBeat {
 
 export interface OssRankDataset {
   brandTitle?: string;
+  openingTitle?: string;
   issue: string;
   title: string;
   mission: string;
