@@ -1,23 +1,50 @@
-# Dependencies & build caches
+# Node, TypeScript and Remotion
 node_modules/
 build-bundle/
 .remotion/
 dist/
-*.log
-.DS_Store
-Thumbs.db
-__pycache__/
-*.pyc
-.pytest_cache/
+.cache/
+*.tsbuildinfo
 
-# Secrets & local keys (NEVER commit)
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local configuration and backups. Keep sanitized templates visible.
 keys.env
+keys.env.*
+!keys.env.example
 .env
 .env.*
+!.env.example
 voices.json
+cookies.txt
+cookies.json
 
-# Generated video outputs & scratch workspaces
+# Render outputs, raw media and scratch workspaces
 out/
 work/
 asset/
 assets/raw/
+/bundle/
+
+# Per-episode audio, clips and downloaded icons. Shared BGM, SFX and pets stay in Git.
+/public/audio/*/
+!/public/audio/bgm/
+/public/clips/
+/public/icons/*/
+
+# Local productions that import ignored work/ snapshots. Keep other video sources visible.
+/src/videos/captae-rank/
+/src/videos/captae-rank-expanded/
+
+# Logs and OS metadata
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
