@@ -351,7 +351,7 @@ def cmd_new(a) -> None:
         "caption": {"start": "", "end": "", "start_at": 0.3, "start_until": 4.4,
                     "end_at": 0},
         "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
-        "bgm": {"src": "", "volume": 0.11, "duck": True},
+        "bgm": {"src": "", "volume": 0.10, "duck": False},
         "sfx": {"enabled": True, "auto": True, "gain": 0.72, "min_gap": 0.35, "repeat_scale": 0.65, "cues": []},
         "output": {"w": W, "h": H, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
     }

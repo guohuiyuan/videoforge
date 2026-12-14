@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """rec2video · render — 把「口播文案 + 画面 + BGM」合成成片。
 
-一条命令把文案、配音、字幕、点击推镜、点击音效、BGM 闪避全部做完。
+一条命令把文案、配音、字幕、点击推镜、点击音效、恒定低音量 BGM 混音（默认关闭人声闪避）全部做完。
 
     python scripts/render.py init  myvideo            # 生成 project.json 骨架
     python scripts/render.py probe myvideo/project.json
@@ -881,8 +881,8 @@ def stage_render(pr: Project, preview: float | None = None, bgm: Path | None = N
         vo_filter += f",volume={vo_gain}dB"
     a_parts = []
     if bgm_idx is not None:
-        bvol = float(pr.get("bgm", "volume", default=0.11))
-        duck = bool(pr.get("bgm", "duck", default=True))
+        bvol = float(pr.get("bgm", "volume", default=0.10))
+        duck = bool(pr.get("bgm", "duck", default=False))
         a_parts.append(f"[{bgm_idx}:a]aresample=48000,atrim=0:{total:.3f},asetpts=N/SR/TB,"
                        f"volume={bvol},afade=t=in:st=0:d=1.5,"
                        f"afade=t=out:st={max(total - 2.2, 0):.3f}:d=2.2[bgm]")
@@ -981,7 +981,7 @@ SKELETON = {
     "cards": [],
     "caption": {"start": "", "end": "", "start_at": 0.3, "start_until": 4.4},
     "subtitle": {"font": "Microsoft YaHei", "size": 52, "margin_v": 54, "wrap": 16},
-    "bgm": {"src": "", "volume": 0.11, "duck": True},
+    "bgm": {"src": "", "volume": 0.10, "duck": False},
     "sfx": {"enabled": True, "auto": True, "gain": 0.72, "min_gap": 0.35, "repeat_scale": 0.65, "cues": []},
     "output": {"w": 1920, "h": 1080, "fps": 30, "crf": 17, "supersample": 1.5, "sharpen": True, "encoder": "auto"},
 }

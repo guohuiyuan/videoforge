@@ -1,15 +1,15 @@
 ---
 name: vf-rec
-description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与 BGM 闪避，默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
+description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与平稳恒定低音量 BGM（禁用人声退避抽吸），默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
 display_name: "04 · 录屏精剪"
-version: 2.1.0
+version: 2.2.0
 license: AGPL-3.0
 tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, screencast, rec2video, nvenc, ffmpeg]
 ---
 
 # 04 · 录屏精剪（`vf-rec` · `1920×1080`, GPU 极速直出）
 
-**目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、**`public/sfx/` 10 声防撞车自动节奏音效**、`-16 LUFS` 配音与 BGM 闪避、GPU NVENC 秒级导出与高点击封面/标题文案。
+**目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、**`public/sfx/` 10 声防撞车自动节奏音效**、`-16 LUFS` 配音与**恒定低音量平稳 BGM（严禁开启人声退避/闪避）**、GPU NVENC 秒级导出与高点击封面/标题文案。
 
 ---
 
@@ -56,7 +56,7 @@ python $R tts <工程>/project.json
 python $R plan <工程>/project.json
 python $R cut <工程>/project.json
 
-# 6. GPU NVENC 极速成片（默认 --encoder auto 优先 NVENC -> QSV -> libx264，自动 -16 LUFS + BGM 闪避 + +faststart）
+# 6. GPU NVENC 极速成片（默认 --encoder auto 优先 NVENC -> QSV -> libx264，自动 -16 LUFS + 恒定平稳 BGM（duck=false）+ +faststart）
 python $R build <工程>/project.json --encoder auto
 python $R check <工程>/project.json
 
@@ -75,6 +75,11 @@ python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
 ```
 - **按钮/开关点击**设 `"ring": true`（推镜到位瞬间闪现 0.55 秒亮青色聚焦光圈 + 清脆 `click` 音效）；
 - **纯文字/表格特写**设 `"ring": false`，只做锐利放大不挡字，配轻柔 `whoosh`。
+
+### BGM 混音铁律（禁用人声退避 / 闪避）
+- **严禁开启 `duck: true`（`sidechaincompress` 动态人声闪避）**：旁白句间停顿时压限器快速释放会导致音乐「一下高一下低」的抽吸感，听感极难受。
+- **默认配置**：`bgm` 固定使用 `"duck": false`、`"volume": 0.10`（区间 `0.09–0.12`，仅保留开头 `1.5s` 淡入与结尾 `2.2s` 淡出），让 `-16 LUFS` 人声清晰透亮、背景音乐全程平稳顺滑。
+- 若片尾有纯画面无旁白展示高潮（例如电影对比段），可通过分段预塑形缓坡拉高音量，依然禁止使用动态侧链退避。
 
 ### 音效系统（直连 `cap-bgm-sfx` 10 声库 + 10 帧防撞车）
 渲染时自动读取 `public/sfx/` 的 10 种标准短音效（`whoosh` / `pop` / `ding` / `sparkle` / `tick` / `stamp` / `thud` / `mallet` / `click` / `chime`，若缺失先跑 `npm run sfx:gen`），内置与 Remotion `SfxTrack` 一致的**防撞车规则**（默认最小间隔 `0.35s`，同类连播自动 `×0.65` 降音，软限幅防爆音）：
