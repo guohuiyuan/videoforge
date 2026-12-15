@@ -214,13 +214,13 @@ def cmd_plan(a) -> None:
         print(f"    {s.get('sub', '')[:30]:<32} 需 {r['max'] - 1.5:.2f}s")
 
 
-def _cut_key(src: Path, at: float, want: float, vf: str, fps) -> str:
-    """切片缓存键：源视频 / 取材点 / 时长 / 裁切 / 帧率任一变化都算新切片。
+def _cut_key(src: Path, at: float, want: float, vf: str, fps, extra: str = "") -> str:
+    """切片缓存键：源视频 / 取材点 / 时长 / 裁切 / 帧率 / 定格参数任一变化都算新切片。
 
     只按文件名判断会复用「长度已经不对」的旧切片 —— 改完文案重跑 cut，
     报告说 58s，实际拼的还是 62s 的旧片子，成片 stretch 直接偏 6%。
     """
-    raw = f"{src.resolve()}|{at:.3f}|{want:.3f}|{vf}|{fps}"
+    raw = f"{src.resolve()}|{at:.3f}|{want:.3f}|{vf}|{fps}|{extra}"
     return hashlib.md5(raw.encode("utf-8")).hexdigest()[:8]
 
 
@@ -290,26 +290,90 @@ def cmd_cut(a) -> None:
             seg_src, seg_info, seg_vf = src, info, vf
 
         at = float(ps["at"])
-        b = at + want
-        if b > seg_info["duration"]:
-            warns.append(f"s{i:02d} 取材越界 {at:.2f}→{b:.2f}s，源只有 {seg_info['duration']:.2f}s")
-            b = seg_info["duration"]
-            want = b - at
-        out = cuts / f"s{i:02d}_{_cut_key(seg_src, at, want, seg_vf, fps)}.mp4"
+        # 关键对话/代码/表格停顿支持：
+        #   freeze: true          -> 从 at 处直接定格整段（避免画面一直滚动看不清字）
+        #   pause_at: 1.0         -> 从 at 播放 1.0s 滚到位后，定格该帧至本段结束
+        #   pause_at + pause_dur  -> 播放 pause_at 后停顿 pause_dur 秒，再继续播放剩余内容
+        freeze = bool(ps.get("freeze", False))
+        pause_at = 0.0 if freeze else (float(ps["pause_at"]) if ps.get("pause_at") is not None else None)
+        pause_dur = float(ps["pause_dur"]) if ps.get("pause_dur") is not None else None
+        if pause_at is not None and pause_at < 0:
+            pause_at = 0.0
+
+        pause_tag = ""
+        if pause_at is not None and pause_at < want:
+            play_before = max(0.0, pause_at)
+            if pause_dur is None or play_before + pause_dur >= want - 0.05:
+                # 播 play_before 后定格至段尾
+                hold_d = max(0.0, want - play_before)
+                src_need = max(play_before, 1.0 / max(float(fps), 1.0))
+                b = min(at + src_need, seg_info["duration"])
+                extra = f"hold:{play_before:.3f}:{hold_d:.3f}"
+                pause_tag = " [定格]" if play_before <= 0.01 else f" [+{play_before:.1f}s定格]"
+            else:
+                # 播 play_before -> 停 pause_dur -> 继续播剩余
+                play_after = max(0.0, want - play_before - pause_dur)
+                src_need = play_before + play_after
+                b = at + src_need
+                if b > seg_info["duration"]:
+                    warns.append(f"s{i:02d} 取材越界 {at:.2f}→{b:.2f}s，源只有 {seg_info['duration']:.2f}s")
+                    b = seg_info["duration"]
+                    play_after = max(0.0, b - at - play_before)
+                    want = play_before + pause_dur + play_after
+                extra = f"mid:{play_before:.3f}:{pause_dur:.3f}:{play_after:.3f}"
+                pause_tag = f" [+{play_before:.1f}s停{pause_dur:.1f}s]"
+        else:
+            b = at + want
+            if b > seg_info["duration"]:
+                warns.append(f"s{i:02d} 取材越界 {at:.2f}→{b:.2f}s，源只有 {seg_info['duration']:.2f}s")
+                b = seg_info["duration"]
+                want = b - at
+            extra = ""
+
+        out = cuts / f"s{i:02d}_{_cut_key(seg_src, at, want, seg_vf, fps, extra)}.mp4"
         if not out.is_file() or a.force:
             # 统一成 yuv420p + limited(tv) 范围，防止不同源（如 yuvj420p/pc）concat 后让下游 zoompan 卡帧
-            norm_vf = f"{seg_vf},scale=in_range=auto:out_range=tv,format=yuv420p"
-            p = run(["ffmpeg", "-hide_banner", "-v", "error", "-y",
-                     "-ss", f"{at}", "-to", f"{b}", "-i", str(seg_src), "-an",
-                     "-vf", norm_vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                     "-threads", "2", "-pix_fmt", "yuv420p", "-color_range", "tv",
-                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                     "-r", str(fps), str(out)])
+            norm_tail = "scale=in_range=auto:out_range=tv,format=yuv420p"
+            enc_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                        "-threads", "2", "-pix_fmt", "yuv420p", "-color_range", "tv",
+                        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                        "-r", str(fps)]
+            if extra.startswith("hold:"):
+                play_before = max(0.0, float(extra.split(":")[1]))
+                hold_d = max(0.0, want - play_before) + 0.15
+                if play_before <= 0.01:
+                    vf_cmd = f"{seg_vf},fps={fps},tpad=stop_mode=clone:stop_duration={want + 0.2:.3f},{norm_tail}"
+                    in_t = max(0.15, 3.0 / max(float(fps), 1.0))
+                    p = run(["ffmpeg", "-hide_banner", "-v", "error", "-y",
+                             "-ss", f"{at}", "-t", f"{in_t:.3f}", "-i", str(seg_src), "-an",
+                             "-vf", vf_cmd, *enc_args, "-t", f"{want:.3f}", str(out)])
+                else:
+                    vf_cmd = f"{seg_vf},fps={fps},tpad=stop_mode=clone:stop_duration={hold_d:.3f},{norm_tail}"
+                    p = run(["ffmpeg", "-hide_banner", "-v", "error", "-y",
+                             "-ss", f"{at}", "-t", f"{play_before:.3f}", "-i", str(seg_src), "-an",
+                             "-vf", vf_cmd, *enc_args, "-t", f"{want:.3f}", str(out)])
+            elif extra.startswith("mid:"):
+                _, pb_s, pd_s, pa_s = extra.split(":")
+                pb, pd, pa = float(pb_s), float(pd_s), float(pa_s)
+                fc = (f"[0:v]{seg_vf},fps={fps},split=2[v1][v2];"
+                      f"[v1]trim=0:{pb:.3f},setpts=PTS-STARTPTS,"
+                      f"tpad=stop_mode=clone:stop_duration={pd:.3f}[p1];"
+                      f"[v2]trim={pb:.3f}:{pb + pa:.3f},setpts=PTS-STARTPTS[p2];"
+                      f"[p1][p2]concat=n=2:v=1:a=0,{norm_tail}[outv]")
+                p = run(["ffmpeg", "-hide_banner", "-v", "error", "-y",
+                         "-ss", f"{at}", "-t", f"{pb + pa + 0.2:.3f}", "-i", str(seg_src), "-an",
+                         "-filter_complex", fc, "-map", "[outv]", *enc_args,
+                         "-t", f"{want:.3f}", str(out)])
+            else:
+                norm_vf = f"{seg_vf},{norm_tail}"
+                p = run(["ffmpeg", "-hide_banner", "-v", "error", "-y",
+                         "-ss", f"{at}", "-to", f"{b}", "-i", str(seg_src), "-an",
+                         "-vf", norm_vf, *enc_args, str(out)])
             if p.returncode != 0:
                 die(f"s{i:02d} 切片失败\n{p.stderr[-800:]}")
         parts.append(out)
         total += want
-        print(f"{i:>3}  {at:7.2f}→{b:7.2f}  {want:6.2f}  {ps.get('note', '')}")
+        print(f"{i:>3}  {at:7.2f}→{b:7.2f}  {want:6.2f}  {ps.get('note', '')}{pause_tag}")
 
     lst = cuts / "list.txt"
     lst.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")

@@ -2,7 +2,7 @@
 name: vf-rec
 description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与平稳恒定低音量 BGM（禁用人声退避抽吸），默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
 display_name: "04 · 录屏精剪"
-version: 2.2.0
+version: 2.3.0
 license: AGPL-3.0
 tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, screencast, rec2video, nvenc, ffmpeg]
 ---
@@ -64,15 +64,25 @@ python $R check <工程>/project.json
 python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
 ```
 
-### `plan.json` 推镜与聚焦光圈示例（操作更清晰）
+### `plan.json` 关键对话停顿、推镜与聚焦光圈示例（操作与阅读都更清晰）
 ```json
 {
+  "segments": [
+    {"at": 5.8, "pause_at": 1.0, "max": 6.0, "note": "滚入关键 AI 对话后静止停顿，方便观众读完"},
+    {"at": 10.5, "freeze": true, "max": 4.5, "note": "直接定格关键结论卡片"},
+    {"at": 11.4, "pause_at": 1.1, "pause_dur": 2.8, "max": 6.5, "note": "弹出预览后停 2.8 秒再继续"}
+  ],
   "shots": [
     {"seg": 2, "off": 1.2, "x": 1480, "y": 420, "z": 1.75, "hold": 1.6, "ring": true, "note": "点击 Start 按钮特写"},
     {"seg": 5, "off": 0.9, "x": 860,  "y": 540, "z": 1.55, "hold": 1.4, "ring": false, "note": "README 核心表格放大"}
   ]
 }
 ```
+- **关键对话 / 代码 / 终端结论段必须停顿（严禁一直滚动）**：
+  - 展示 AI 对话记录（Codex / Claude / Chat）、长 README、配置清单或排查结论时，**不要让录屏一直匀速滚动**，否则观众根本来不及读字；
+  - `screencut.py` 原生支持分段定格：在 `plan.json` 的 `segments` 条目中加 **`"pause_at": 1.0`**（先滚 1.0 秒入位，随后自动克隆定格至该段结束）、**`"freeze": true`**（直接定格 `at` 处的静止帧整段），或 **`"pause_at"` + `"pause_dur"`**（滚到位后定格停顿指定秒数再继续播放），再配合 `shots` 平滑推镜特写，给观众 2.5–4 秒从容阅读关键文字。
+- **手机真机竖屏实录严禁推镜裁切关键信息**：
+  - 混剪 iPhone / Android 真机竖屏录屏时，优先合成为 16:9 演播室完整机身画中画，并**避免在手机实录段叠加大幅推镜**，完整保留状态栏、系统授权弹窗及「关于本机 / 桌面点开 App → 真实运行」的一镜到底证据链；涉及个人账号/序列号时做时段限定局部脱敏，仅保留必要证明信息（如机型 `iPhone 14`）。
 - **按钮/开关点击**设 `"ring": true`（推镜到位瞬间闪现 0.55 秒亮青色聚焦光圈 + 清脆 `click` 音效）；
 - **纯文字/表格特写**设 `"ring": false`，只做锐利放大不挡字，配轻柔 `whoosh`。
 
