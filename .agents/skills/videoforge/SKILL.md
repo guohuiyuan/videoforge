@@ -28,6 +28,8 @@ tags: [videoforge, remotion, threejs, ffmpeg, video-router, skills, composable]
 
 ---
 
+录屏精剪以及已有录屏工程的修改，始终回到 [vf-rec 的执行与交付清单](../vf-rec/SKILL.md#每次执行与交付)。先查配乐预设和 go-music-dl 配置，正式交付通过 `rec2video.py check` 后直接展示成片、标题、封面、简介和话题。
+
 ## 二、自由混搭（Lego 组装示例）
 
 用户说任何组合需求，直接跨模板取对应积木即可，无需新建仓库：

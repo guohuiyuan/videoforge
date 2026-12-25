@@ -201,7 +201,7 @@ def launch(pw, channel: str | None):
     raise SystemExit(f"[!] 找不到可用浏览器（试过 msedge / chrome / 内置 chromium）: {err}")
 
 
-def render(spec_path: Path, outdir: Path, only: list[str] | None, scale: float, channel, quiet=False):
+def render(spec_path: Path, outdir: Path, only: list[str] | None, scale: float, channel, quiet=False, output_stem=None):
     from playwright.sync_api import sync_playwright  # 延迟导入，spec/sizes 子命令不需要它
 
     spec_path = Path(spec_path).resolve()
@@ -236,7 +236,7 @@ def render(spec_path: Path, outdir: Path, only: list[str] | None, scale: float, 
             page.wait_for_load_state("load")
             page.evaluate("async () => { if (document.fonts) await document.fonts.ready; }")
             page.wait_for_timeout(spec.get("wait_ms", 350))
-            stem = spec.get("output_stem") or spec_path.stem
+            stem = output_stem or spec.get("output_stem") or spec_path.stem
             png = outdir / f"{stem}-{s}.png"
             page.screenshot(path=str(png), clip={"x": 0, "y": 0, "width": w, "height": h})
             info = page.evaluate(CHECK_JS)
@@ -377,6 +377,7 @@ def main():
     s1.add_argument("-s", "--sizes", help="逗号分隔，覆盖 spec 里的 sizes，如 16x9,4x3")
     s1.add_argument("--scale", type=float, default=1.0, help="输出倍率，2 = 高清 2x")
     s1.add_argument("--channel", help="msedge / chrome；默认自动探测")
+    s1.add_argument("--stem", choices=["cover"], help="按 vf-rec 交付规范命名")
     s1.add_argument("--json", action="store_true", help="机器可读输出")
 
     s2 = sub.add_parser("spec", help="从 GitHub 仓库生成 spec 草稿")
@@ -396,7 +397,7 @@ def main():
         spec_from_repo(a.repo, a.outdir, [s.strip() for s in a.sizes.split(",") if s.strip()])
         return
     sizes = [s.strip() for s in a.sizes.split(",")] if a.sizes else None
-    res = render(a.spec, a.outdir, sizes, a.scale, a.channel, quiet=a.json)
+    res = render(a.spec, a.outdir, sizes, a.scale, a.channel, quiet=a.json, output_stem=a.stem)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     bad = [r for r in res if r["warn"]]

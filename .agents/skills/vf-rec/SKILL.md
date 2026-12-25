@@ -2,7 +2,7 @@
 name: vf-rec
 description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与平稳恒定低音量 BGM（禁用人声退避抽吸），默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
 display_name: "04 · 录屏精剪"
-version: 2.3.0
+version: 2.5.0
 license: AGPL-3.0
 tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, screencast, rec2video, nvenc, ffmpeg]
 ---
@@ -12,6 +12,17 @@ tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, scree
 **目标效果**：彻底跳过 Recordly 的龟速重编码，**OBS 录完直接扔进本管线**，自动完成联系表选段、旁白反剪、高清局部推镜 + 聚焦光圈提示、无黑底清晰短字幕、**`public/sfx/` 10 声防撞车自动节奏音效**、`-16 LUFS` 配音与**恒定低音量平稳 BGM（严禁开启人声退避/闪避）**、GPU NVENC 秒级导出与高点击封面/标题文案。
 
 ---
+
+## 每次执行与交付
+
+新建视频、换配乐、更新数据和重新剪辑均执行本节。仅请求单个素材或预览时按用户指定范围交付。
+
+1. 先读 [配乐与音效](../cap-bgm-sfx/SKILL.md)。检查工程 `bgm`、`public/audio/bgm/` 和 `tools/bgm.py` 对接的 `go-music-dl` 配置。用户指定的曲目优先。没有指定时沿用有效配置，选曲时优先从本地预设或已授权曲库试听。音乐站搜索结果不能代替使用授权。不得擅自更换失效的指定曲目或静默退回干声。仅在用户明确要求不配乐时使用 `--bgm off`。
+2. 标题、简介、话题和四张封面随成片一起准备，无需等用户再要。用同一份数据核对口播、字幕、图表、封面文案、标题和简介。特别检查版本、时间、名次、单位和样本数。更新视频时清理过时说法，保留用户指定的措辞与排除项。
+3. `out/<name>/publish.md` 用一级标题写发布标题，空一行后写可直接发布的简介，再单独一行写 #话题。主标题须与工程 title 一致，需要追加平台后缀时用全角竖线分隔。章节、资料、内部备注放在话题之后的二级标题下。不要把占位内容交付给用户。
+4. 正式 `build` 会执行交付检查。用其他工具混音、渲染、更新成片时，对对应的工程再执行 `check`。需要先抽帧制作封面时用 `build --render-only`，将最终成片和字幕放入交付目录，完成封面与发布文案后执行 `check`。预览、中间视频或仅有 MP4 不能当作完整交付。
+5. 检查非零退出就修复并重跑。检查通过后，打开四种比例的封面检查裁切和溢出，试听最终成片的开头、转场及结尾，确认音乐和旁白都能听清。程序检查音乐源前 3 秒，最终混音和跨素材的语义一致性仍须人工核对。
+6. **最终回复直接给出可点击的成片、完整标题、可见的横版封面预览、四种比例封面链接、可复制的简介与话题。** 使用检查输出的本期内容，并注明所用 BGM。不能仅回复目录、压缩包或完成状态。若用户指定了不同的交付范围或回复格式，遵从用户本次要求。
 
 ## 一、OBS 最佳录制参数（一次配好，画质直接拉满）
 
@@ -56,12 +67,16 @@ python $R tts <工程>/project.json
 python $R plan <工程>/project.json
 python $R cut <工程>/project.json
 
-# 6. GPU NVENC 极速成片（默认 --encoder auto 优先 NVENC -> QSV -> libx264，自动 -16 LUFS + 恒定平稳 BGM（duck=false）+ +faststart）
-python $R build <工程>/project.json --encoder auto
-python $R check <工程>/project.json
+# 6. 先准备发布文案和封面。已存在的 cover/spec.json 会复用，初次生成的占位文案需先改好。
+# 在 <工程>/out/<name>/publish.md 写入标题、简介和话题。可指定本地配乐。
+# python $R bgm <工程>/project.json --file "<授权音乐路径>" --volume 0.11
+python $R cover <工程>/project.json
 
-# 7. 多比例封面（默认使用经典白底仓库页模板 repo-page；可选深色 viral-github）
-python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
+# 7. 正式渲染并检查。手动更新素材后可独立复查。
+python $R build <工程>/project.json --encoder auto
+if ($LASTEXITCODE -ne 0) { throw "请修复上面的交付问题" }
+python $R check <工程>/project.json
+if ($LASTEXITCODE -ne 0) { throw "交付检查未通过" }
 ```
 
 ### `plan.json` 关键对话停顿、推镜与聚焦光圈示例（操作与阅读都更清晰）

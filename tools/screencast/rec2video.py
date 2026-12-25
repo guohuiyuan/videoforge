@@ -25,7 +25,7 @@
     bgm      配 BGM：本地曲子，或 go-music-dl（没有服务就现场拉一个）
     build    配音 →（可选）反剪 →（可选）配乐 → 渲染成片
     check    交付前自检
-    cover    抓仓库信息，出 16:9 + 4:3 封面（playwright 截 HTML）
+    cover    默认生成四种比例的封面（playwright 截 HTML）
 
 本仓库只管编排与渲染，能力都调外部：
   配音 → latent-media 的 latent.py（不在本仓库里）
@@ -58,6 +58,10 @@ for _s in (sys.stdout, sys.stderr):
 
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
+if str(ROOT) not in sys.path:
+    sys.path.insert(1, str(ROOT))
+import musicdl  # noqa: E402
+import delivery  # noqa: E402
 import hookcheck  # noqa: E402  同目录的「首句是不是标题原句」校验
 
 
@@ -193,12 +197,7 @@ def cmd_doctor(a) -> None:
         ok = False
 
     base = os.environ.get("MUSIC_BASE")
-    cli = HERE / "musicdl.py"
-    local_bin = ""
-    if cli.is_file():
-        p = subprocess.run([PY, str(cli), "which"], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
-        local_bin = (p.stdout or "").strip()
+    local_bin = musicdl.find_bin()
     if base and _music_up(base):
         try:
             n = len(json.loads(tool("bgm.py", "--base", base, "search", "lofi",
@@ -374,7 +373,7 @@ def cmd_new(a) -> None:
         say(f"    python scripts/rec2video.py script {pj} narration.txt --title \"好家伙！...\"")
     if not proj.get("title"):
         say("    [!] title 还空着：没有标题，首句照念就没法校验（script / hook 会报 ✗）")
-    say(f"    python scripts/rec2video.py build  {pj}")
+    say(f"    先写 out/{name}/publish.md（# 标题、简介、#话题），再运行 cover 和 build。")
 
 
 # ---------------------------------------------------------------- 各项 stage
@@ -517,8 +516,9 @@ def cmd_bgm(a) -> None:
     pj = Path(a.project).resolve()
     base = pj.parent
     proj = load(pj)
+    proj.setdefault("bgm", {})
     if a.off:
-        proj["bgm"]["src"] = ""
+        proj["bgm"].update(src="", off=True)
         save(pj, proj)
         say("[+] BGM 已关掉（成片照样有旁白/字幕/音效）")
         return
@@ -556,14 +556,53 @@ def cmd_bgm(a) -> None:
                 via = f"音乐站 {best['name'][:20]}"
         finally:
             if booted:
-                subprocess.run([PY, str(HERE / "musicdl.py"), "stop"],
+                subprocess.run([PY, str(ROOT / "musicdl.py"), "stop"],
                                capture_output=True, text=True)
 
+    proj["bgm"].pop("off", None)
     proj["bgm"]["src"] = "assets/bgm.mp3"
     proj["bgm"]["volume"] = a.volume
     proj["bgm"]["duck"] = False
     save(pj, proj)
     say(f"[+] BGM ← {via}；写进 {pj.name}：assets/bgm.mp3 volume={a.volume} duck=False")
+
+
+def music_inventory() -> Path:
+    library = ROOT.parent / "public" / "audio" / "bgm"
+    presets = sorted(p.name for p in library.glob("*.mp3"))
+    binary = musicdl.find_bin()
+    service = "已配置" if os.environ.get("MUSIC_BASE") else "未配置"
+    say(f"[i] VideoForge 曲库 {', '.join(presets) or '无预设'}")
+    say(f"[i] go-music-dl 本地程序 {binary or '未找到'}，MUSIC_BASE {service}")
+    return library
+
+
+def prepare_music(a, pj: Path, proj: dict) -> None:
+    library = music_inventory()
+    bgm = proj.setdefault("bgm", {})
+    if a.bgm == "off":
+        bgm.update(src="", off=True)
+        save(pj, proj)
+        return
+    if a.bgm_file:
+        cmd_bgm(argparse.Namespace(project=str(pj), file=a.bgm_file, off=False, volume=0.11))
+        bgm = load(pj)["bgm"]
+    elif not bgm.get("src") and not bgm.get("off"):
+        # The bundled editorial track starts with ~7 s of near silence.
+        preset = library / "lofi-editorial.mp3"
+        if not preset.is_file():
+            die("缺少本地预设，请先通过 bgm 配置授权音乐，或明确选择 --bgm off")
+        dst = pj.parent / "assets" / "vf-lofi.wav"
+        dst.parent.mkdir(exist_ok=True)
+        if not dst.exists():
+            subprocess.run(["ffmpeg", "-v", "error", "-n", "-ss", "10.48", "-i", str(preset),
+                            "-ar", "48000", "-c:a", "pcm_s16le", str(dst)], check=True)
+        bgm.update(src="assets/vf-lofi.wav", volume=0.11, duck=False)
+        save(pj, proj)
+    try:
+        say("[i] BGM " + delivery.check_music(pj.parent, bgm))
+    except ValueError as exc:
+        die(str(exc))
 
 
 def cmd_build(a) -> None:
@@ -573,6 +612,7 @@ def cmd_build(a) -> None:
     if not proj.get("segments"):
         die(f"{pj.name} 里 segments 是空的 —— 先写文案（rec2video.py script）")
 
+    prepare_music(a, pj, proj)
     plan_p = base / "plan.json"
     cut_done = "screen-edit" in str(Path(proj["video"]["src"]).name)
     if plan_p.is_file() and _all_at_filled(load(plan_p)) and not cut_done:
@@ -580,57 +620,52 @@ def cmd_build(a) -> None:
         cmd_cut(argparse.Namespace(project=str(pj), force=a.force))
     elif plan_p.is_file() and not cut_done:
         say("[!] plan.json 里还有段没填 at —— 这次直接用原录屏整段渲染（stretch 对齐）")
-    have_bgm = bool((proj.get("bgm") or {}).get("src")) and \
-        (base / proj["bgm"]["src"]).is_file()
-    if a.bgm == "off":
-        if (proj.get("bgm") or {}).get("src"):
-            proj["bgm"]["src"] = ""
-            save(pj, proj)
-    elif a.bgm_file:
-        cmd_bgm(argparse.Namespace(project=str(pj), q=None, pick=None, off=False,
-                                   file=a.bgm_file, volume=0.12, source="netease",
-                                   base=None, no_local=False))
-    elif not have_bgm:
-        try:
-            cmd_bgm(argparse.Namespace(project=str(pj), q=None, pick=None, off=False,
-                                       file=None, volume=0.12, source="netease",
-                                       base=None, no_local=getattr(a, "no_local", False)))
-        except SystemExit as exc:
-            if exc.code:
-                say("[!] 配乐没做成，这次干声出片"
-                    "（要曲子：`bgm <project> --file 曲子.mp3`）")
-
     args = ["run", pj] + (["--force"] if a.force else [])
     if a.preview:
         args += ["--preview", str(a.preview)]
     if getattr(a, "encoder", None):
         args += ["--encoder", a.encoder]
     tool("render.py", *args)
-    out = base / "out" / f"{proj.get('name') or pj.stem}.mp4"
-    if out.is_file():
-        info = probe(out)
-        say(f"\n[✓] {out}  {info['duration']:.2f}s  {info['size'] / 1048576:.1f}MB")
-        say(f"    字幕 work/subs.srt（可外挂投 B 站）")
+    name = proj.get("name") or pj.stem
+    out = base / "out" / (f"{name}-preview.mp4" if a.preview else f"{name}.mp4")
+    if not out.is_file():
+        die(f"未生成 {out}")
+    if a.preview or a.render_only:
+        say(f"[i] 仅渲染，尚未检查交付材料 {out}")
+        return
+    cmd_check(a, inventory=False, rendered=out)
 
 
-def cmd_check(a) -> None:
+def cmd_check(a, *, inventory=True, rendered: Path | None = None) -> None:
     pj = Path(a.project).resolve()
     proj = load(pj)
-    base = pj.parent
+    name = proj.get("name") or pj.stem
+    folder = pj.parent / "out" / name
+    video = folder / f"{name}.mp4"
+    if inventory:
+        music_inventory()
+    errors = []
+    if not report_hook(proj, pj):
+        errors.append("标题与口播首句检查未通过")
+    try:
+        say("[i] BGM " + delivery.check_music(pj.parent, proj.get("bgm") or {}))
+    except ValueError as exc:
+        errors.append(str(exc))
+    try:
+        reply = delivery.check_package(folder, rendered or video, proj.get("title", "").strip())
+    except ValueError as exc:
+        errors.append(str(exc))
+    if errors:
+        die(f"交付检查未通过 {folder}\n" + "\n".join(errors))
     tool("screencut.py", "check", pj)
-    out = base / "out" / f"{proj.get('name') or pj.stem}.mp4"
-    say("")
-    if out.is_file():
-        info = probe(out)
-        say(f"成片  {out.name}  {info['duration']:.2f}s  {info['w']}x{info['h']}  "
-            f"{info['size'] / 1048576:.1f}MB")
-    else:
-        say("成片  还没渲染")
-    report_hook(proj, pj)
-    say("")
-    caps = proj.get("caption") or {}
-    say(f"标版  片头「{caps.get('start', '') or '(空)'}」／片尾「{caps.get('end', '') or '(空)'}」")
-    say("      数字口径：封面、标题、简介、口播里的 star 数/功能数必须一致")
+    if rendered is not None:
+        # Only replace the previous release after all checks have passed.
+        shutil.copy2(rendered, video)
+        subs = pj.parent / "work" / "subs.srt"
+        if subs.is_file():
+            shutil.copy2(subs, folder / f"{name}.srt")
+    say("[✓] 文件检查通过。试听片头、核对封面与口播数字后，将以下内容直接展示给用户。")
+    say(reply)
 
 
 def python_for_cover() -> str | None:
@@ -655,31 +690,21 @@ def cmd_cover(a) -> None:
     pj = Path(a.project).resolve()
     base = pj.parent
     proj = load(pj)
-    repo = a.repo or proj.get("repo") or (proj.get("cover") or {}).get("repo_url")
-    if not repo:
-        die("没给仓库地址：--repo https://github.com/owner/repo")
-    outdir = base / "cover"
-    tool("cover.py", "spec", "--repo", repo, "-o", outdir, "-s", a.sizes)
-    specs = sorted(outdir.glob("*.json"))
-    if not specs:
-        die(f"没生成 spec.json，看 {outdir}")
-    sfx_dir = ROOT.parent / "public" / "sfx"
-    sfx_wavs = sorted(sfx_dir.glob("*.wav")) if sfx_dir.is_dir() else []
-    if len(sfx_wavs) >= 10:
-        say(f"音效库    ✓ {sfx_dir}（{len(sfx_wavs)} 声防撞车音效就绪）")
-    else:
-        say(f"音效库    – {sfx_dir} 只有 {len(sfx_wavs)} 声（运行 `npm run sfx:gen` 生成全套 10 声）")
-
+    spec = Path(a.spec).resolve() if a.spec else base / "cover" / "spec.json"
+    if not spec.is_file() and not a.spec:
+        repo = a.repo or proj.get("repo") or (proj.get("cover") or {}).get("repo_url")
+        if not repo:
+            die("没有封面配置，请指定 --spec 或 --repo")
+        tool("cover.py", "spec", "--repo", repo, "-o", spec.parent, "-s", a.sizes)
+    data = load(spec)
+    if data.get("title_cn") == "一句话写清它是什么" or "在这里写两行卖点" in data.get("desc", ""):
+        die(f"请先将 {spec} 的占位标题和卖点改为本期文案，再运行 cover")
     py = python_for_cover()
     if not py:
-        say(f"\n[!] spec 已生成：{specs[0]}\n"
-            f"    封面要 playwright 截 HTML：pip install playwright\n"
-            f"    装好后重跑：python scripts/cover.py render {specs[0]} -o {outdir} -s {a.sizes}")
-        return
-    tool("cover.py", "render", specs[0], "-o", outdir, "-s", a.sizes, py=py)
-    say(f"\n[+] 封面在 {outdir}（改 spec.json 里的文案再 render 一次即可）")
-    say("    标题/简介套句式和封面数字保持一致，别抄参考视频的 star 数")
-    say("    简介三行给全：首句 / 干货 / 5–8 个话题标签（必带 #GitHub，SKILL.md 3.5）")
+        die("封面需要 playwright，请安装后重新运行 cover")
+    folder = base / "out" / (proj.get("name") or pj.stem)
+    tool("cover.py", "render", spec, "-o", folder, "-s", a.sizes, "--stem", "cover", py=py)
+    say(f"[+] 封面在 {folder}。请核对 publish.md 后执行 check。")
 
 
 # ---------------------------------------------------------------- CLI
@@ -689,7 +714,7 @@ def main() -> None:
         prog="rec2video",
         description="一段录屏 → 一条能发布的介绍片（配音/字幕/推镜/音效/BGM/封面）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="典型流程：new --title → script（顺手验首句）→ build → check → cover")
+        epilog="典型流程：new --title → script（顺手验首句）→ cover → 准备 publish.md → build（含 check）")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("doctor", help="体检环境").set_defaults(func=cmd_doctor)
@@ -766,25 +791,27 @@ def main() -> None:
 
     d = sub.add_parser("build", help="配音 → 反剪 → 配乐 → 渲染")
     d.add_argument("project")
+    d.add_argument("--render-only", action="store_true", help="只生成中间视频，交付前仍须 check")
     d.add_argument("--preview", type=float, help="只渲前 N 秒")
     d.add_argument("--force", action="store_true", help="重做配音/重切")
     d.add_argument("--bgm", choices=["auto", "off"], default="auto",
-                   help="auto=工程里有 BGM 或配了音乐站就用；off=不要 BGM")
+                   help="auto=沿用工程配置，未指定时使用本地预设；off=明确关闭配乐")
     d.add_argument("--bgm-file", help="用自己的曲子（复制进 assets/bgm.mp3）")
     d.add_argument("--encoder", choices=["auto", "nvenc", "qsv", "cpu"], default="auto",
                    help="编码器：auto 自动优选 GPU NVENC/QSV 极速导出，回退 libx264")
     d.add_argument("--no-local", action="store_true",
-                   help="配乐时不要现场拉 music-dl（默认连不上就去 GitHub release 下）")
+                   help="兼容旧命令。build 默认只检查本机曲库和工具配置")
     d.set_defaults(func=cmd_build)
 
     k = sub.add_parser("check", help="交付前自检")
     k.add_argument("project")
     k.set_defaults(func=cmd_check)
 
-    v = sub.add_parser("cover", help="出封面（16:9 + 4:3）")
+    v = sub.add_parser("cover", help="出四种比例的封面")
     v.add_argument("project")
     v.add_argument("--repo")
-    v.add_argument("--sizes", default="16x9,4x3")
+    v.add_argument("--spec", help="已有封面配置，默认使用工程 cover/spec.json")
+    v.add_argument("--sizes", default=",".join(delivery.RATIOS))
     v.set_defaults(func=cmd_cover)
 
     a = ap.parse_args()
