@@ -1,8 +1,8 @@
 ---
 name: vf-rec
-description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与平稳恒定低音量 BGM（禁用人声退避抽吸），默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
+description: "模板 4「录屏精剪」（原 recipe-rec-screencast）：直接剪 OBS / Recordly 录屏，GPU NVENC/QSV 极速导出 1080p 介绍片；支持 full 满幅极清与 studio 圆角阴影演播室、旁白反剪、点击推镜聚焦、接入 public/sfx 10声防撞车自动节奏音效、-16 LUFS 人声与 go-music-dl 低音量配乐（禁用人声退避抽吸），默认输出经典白底仓库页风（repo-page）多比例封面与四处对齐标题文案。"
 display_name: "04 · 录屏精剪"
-version: 2.5.0
+version: 2.6.0
 license: AGPL-3.0
 tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, screencast, rec2video, nvenc, ffmpeg]
 ---
@@ -17,7 +17,7 @@ tags: [vf-template, 录屏精剪, 模板4, 录屏介绍片, obs, recordly, scree
 
 新建视频、换配乐、更新数据和重新剪辑均执行本节。仅请求单个素材或预览时按用户指定范围交付。
 
-1. 先读 [配乐与音效](../cap-bgm-sfx/SKILL.md)。检查工程 `bgm`、`public/audio/bgm/` 和 `tools/bgm.py` 对接的 `go-music-dl` 配置。用户指定的曲目优先。没有指定时沿用有效配置，选曲时优先从本地预设或已授权曲库试听。音乐站搜索结果不能代替使用授权。不得擅自更换失效的指定曲目或静默退回干声。仅在用户明确要求不配乐时使用 `--bgm off`。
+1. 先读 [配乐与音效](../cap-bgm-sfx/SKILL.md)。录屏项目默认通过 VideoForge 接入 **go-music-dl**，用实际取得的音轨混音。先检查已有工程的来源记录和音频文件，来源与哈希一致时可复用。仅匹配歌名、查询曲库或发现旧的 `assets/bgm.mp3` 都不算接入成功。禁止静默改用内置预设、同名文件或干声。用户指定曲目、提供音频或明确要求关闭配乐时按其要求执行。
 2. 标题、简介、话题和四张封面随成片一起准备，无需等用户再要。用同一份数据核对口播、字幕、图表、封面文案、标题和简介。特别检查版本、时间、名次、单位和样本数。更新视频时清理过时说法，保留用户指定的措辞与排除项。
 3. `out/<name>/publish.md` 用一级标题写发布标题，空一行后写可直接发布的简介，再单独一行写 #话题。主标题须与工程 title 一致，需要追加平台后缀时用全角竖线分隔。章节、资料、内部备注放在话题之后的二级标题下。不要把占位内容交付给用户。
 4. 正式 `build` 会执行交付检查。用其他工具混音、渲染、更新成片时，对对应的工程再执行 `check`。需要先抽帧制作封面时用 `build --render-only`，将最终成片和字幕放入交付目录，完成封面与发布文案后执行 `check`。预览、中间视频或仅有 MP4 不能当作完整交付。
@@ -67,10 +67,21 @@ python $R tts <工程>/project.json
 python $R plan <工程>/project.json
 python $R cut <工程>/project.json
 
-# 6. 先准备发布文案和封面。已存在的 cover/spec.json 会复用，初次生成的占位文案需先改好。
-# 在 <工程>/out/<name>/publish.md 写入标题、简介和话题。可指定本地配乐。
-# python $R bgm <工程>/project.json --file "<授权音乐路径>" --volume 0.11
-python $R cover <工程>/project.json
+# 6. 在 <工程>/out/<name>/publish.md 写入标题、简介和话题。
+# 6a. 从接入用户曲库的 go-music-dl 选曲。$env:MUSIC_BASE 为实际服务地址，含 /music。
+# 先试听并确认使用权限。$trackId 取自下方 tracks 的 id，曲库较大时按 has_more 翻页。
+if (-not $env:MUSIC_BASE) { throw "先连接 go-music-dl 本地曲库并设置 MUSIC_BASE" }
+$base = $env:MUSIC_BASE.TrimEnd('/')
+(Invoke-RestMethod "$base/local_music?offset=0&limit=50").tracks | Select-Object id,name,artist,duration,source
+# 将 <曲目ID> 换成选中的本地条目，禁止省略 --source local
+$trackId = "<曲目ID>"
+python $R bgm <工程>/project.json --base $base --no-local --source local --pick $trackId --volume 0.10
+if ($LASTEXITCODE -ne 0) { throw "go-music-dl 音轨未导入，请检查曲库和曲目 ID" }
+Get-FileHash <工程>/assets/bgm.mp3 -Algorithm SHA256
+
+# 6b. 检查或创建 cover/spec.json，核对模板、文案和截图后用 VideoForge 出图。
+python $R cover <工程>/project.json --sizes 16x9,4x3,3x4,9x16
+if ($LASTEXITCODE -ne 0) { throw "封面生成失败" }
 
 # 7. 正式渲染并检查。手动更新素材后可独立复查。
 python $R build <工程>/project.json --encoder auto
@@ -100,6 +111,12 @@ if ($LASTEXITCODE -ne 0) { throw "交付检查未通过" }
   - 混剪 iPhone / Android 真机竖屏录屏时，优先合成为 16:9 演播室完整机身画中画，并**避免在手机实录段叠加大幅推镜**，完整保留状态栏、系统授权弹窗及「关于本机 / 桌面点开 App → 真实运行」的一镜到底证据链；涉及个人账号/序列号时做时段限定局部脱敏，仅保留必要证明信息（如机型 `iPhone 14`）。
 - **按钮/开关点击**设 `"ring": true`（推镜到位瞬间闪现 0.55 秒亮青色聚焦光圈 + 清脆 `click` 音效）；
 - **纯文字/表格特写**设 `"ring": false`，只做锐利放大不挡字，配轻柔 `whoosh`。
+
+### 配乐来源与复核
+
+- 以上命令使用已连接的 go-music-dl 本地曲库。未配置 `MUSIC_BASE` 时，先用 `python tools/musicdl.py status` 检查实例，再核对 `/local_music` 返回的 `download_dir` 和曲目。若服务未连通、曲库为空或导入失败，先排查服务和路径。仍无法取得可用音轨时说明缺项，保留已完成的剪辑，勿将自动补曲的版本标为交付版。曲库可访问不代表取得公开发行授权。
+- 用户直接提供可用配乐时用 `python $R bgm <工程>/project.json --file "<音频路径>" --volume 0.10`。用户明确不要配乐时用 `python $R bgm <工程>/project.json --off`。两种情况均跳过 6a。
+- 在工程内记录曲名、作者、来源、曲目 ID、导入文件的 SHA-256 和实际剪用区间。确认 `project.json` 的 `bgm.src` 指向导入文件，渲染前复核哈希。若另行混音，须从该文件制作音乐轨。换曲后重混并更新成片、发布文案中的署名和已有发布包，试听最终 MP4 的片头、转场和片尾。
 
 ### BGM 混音铁律（禁用人声退避 / 闪避）
 - **严禁开启 `duck: true`（`sidechaincompress` 动态人声闪避）**：旁白句间停顿时压限器快速释放会导致音乐「一下高一下低」的抽吸感，听感极难受。
@@ -143,6 +160,8 @@ if ($LASTEXITCODE -ne 0) { throw "交付检查未通过" }
 - **视频号短标题**（6–16 字）：`11天2.5万星开源重建引擎`
 
 ### 2. 高点击封面路线（默认经典白底 `repo-page`，全平台合规不印网址与私域词）
+- **统一使用 VideoForge 出图**。新建、重剪、外部合成及单独换封面都走 `rec2video.py cover`。在 `cover/spec.json` 明确设置 `"template": "repo-page"` 和 `"theme": "light"`。旧工程也要检查这两个字段。除非用户明确指定其他样式，不另写模板或用视频首帧替代封面。
+- **逐幅验收**。打开 `out/<name>/cover-{16x9,4x3,3x4,9x16}.png`。检查标题、徽章、人物和演示重点有无裁切。横向多栏对比在竖版可只留关键两栏，用 `--spec <竖版配置> --sizes 3x4,9x16` 单独重出。同步已有图文首卡、封面预览和发布包，再核对文件。
 - **默认路线（经典白底仓库页 `repo-page`）**：`cover.py` 默认模板 `repo-page`（`theme: "light"`）：
   - **版式**：顶部导航（`阅读` / `贡献` / `更新日志` / `安全性`）+ 宽字距大写英文项目名 + **满幅圆形官方图标**（若原图标自带透明圆角边距，需内缩裁成满幅正方形后再入圆形框，杜绝白边）+ 中文大字主标题（6–8 字）+ 双行加粗卖点 + 5 枚胶囊徽章（主语言 / 全平台 / 核心数字 / 开源协议 / `xx.xk Stars`）+ 底部出血高清产品实录截图（优先选顶部元素饱满的页面，确保 16:9 露出区有内容）。
   - 支持 `16x9` / `4x3` / `3x4` / `9x16` 四规格一键出图。
